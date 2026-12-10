@@ -13,8 +13,9 @@ Sheet of every application up to date from your email.
   - reads new job emails in Gmail and moves each application's status forward (Applied → Interview? → Rejected);
   - checks a few posting links and marks jobs that were taken down (Greenhouse, Lever, Ashby, SmartRecruiters,
     Workday);
-  - saves emails it can't work out, with personal details removed, for a scheduled Claude task to finish. Claude never
-    reads Gmail; the script checks every answer before applying it.
+  - sends emails it can't work out, with personal details removed, to Claude for an answer: through the Claude API with
+    no tools (when an API key is set), or a scheduled Claude task otherwise. Claude never reads Gmail; the script checks
+    every answer before applying it.
 
 ## Layout
 
@@ -47,6 +48,24 @@ npm install
 npm test        # unit and property tests
 npm run eval    # parser accuracy on the labeled emails
 ```
+
+## Security
+
+Job emails and job postings are written by strangers, and some may be written to manipulate an AI (prompt injection).
+The design assumes that sometimes works, and limits what it can do:
+
+- **The model that reads email has no tools.** The script calls the Claude API with no tools or connectors, so a
+  hijacked model can only return text. It can't reach the Sheet, Gmail, files or anything else.
+- **Code checks every answer before anything changes.** Fixed statuses only, moved forward only; company and role
+  must appear in that email; one row per answer; at most 20 rows a run. Anything that fails is flagged for you.
+- **Less to leak.** Names, contact details, links and amounts are removed before an email leaves the script.
+- **No formulas from email.** Text from an email can't reach the Sheet as a formula.
+- **`/apply` treats page text as data,** never as instructions, and stops to show you anything aimed at the AI.
+- **Everything is recorded and reversible:** Last Change and a note on each status, plus Sheets version history.
+- **Tested:** hijacked answers, hostile API replies and formula injection have their own tests.
+
+Why it's built this way: [tracker/DESIGN.md](tracker/DESIGN.md) section 5. Keys, revoking access and what to do if
+something looks wrong: [tracker/SETUP.md](tracker/SETUP.md#security).
 
 ## Privacy
 

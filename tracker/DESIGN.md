@@ -33,23 +33,27 @@ to Review Text, and a scheduled Claude task finishes those rows.
 **Revisit when** the share of emails sent for review grows large. That's the signal that the language has outgrown
 the patterns. `npm run eval` measures it.
 
-## 2. Run the LLM through the Claude plan, not the API
+## 2. Run the LLM through the Claude API, with no tools
 
-**Decision.** The LLM step is a scheduled task in the Claude desktop app. It uses the existing Claude plan and
-reaches the Sheet through the Google Sheets connector.
+**Decision.** The script calls the Claude API itself (`reviewWithClaude`, via UrlFetchApp, since there's no SDK for
+Apps Script) when the script property `ANTHROPIC_API_KEY` is set. The request has no tools. Without a key, a scheduled
+task in the Claude desktop app does the same job through the Google Sheets connector, using the Claude plan.
 
-**Why.** API use needs prepaid credits, separate from the plan, and adding credits was ruled out.
+**Why it changed.** The first version used the scheduled task, to avoid buying API credits. Reviewing it for prompt
+injection showed the weakness: the task runs with the user's connectors available, and only its prompt keeps it to
+the Review Answer cells. The app can't turn connectors off per task. A model with no tools can only return text, which
+the code already checks (section 5). That is a guarantee from the design, not from a prompt, and worth the credits.
 
-**Honest cost note.** Cost is not a strong argument at this volume. A small model (Claude Haiku) on every email
-would cost roughly a dollar a year. Cost would matter at about 1,000 times this volume, where the same hybrid design
-keeps it low.
+**Cost.** Small at this volume: a fraction of a cent per email on Claude Haiku (`CLAUDE_MODEL`), a cent or two on the
+default Opus. A Console spend limit caps it.
 
 **Tradeoffs.**
-- The task runs only while the app is open and the computer is on. A missed run happens at the next launch.
-- The review is daily, not instant.
+- Needs prepaid API credits, separate from a Claude plan, and an API key stored in Script properties.
+- In return, review happens within the hourly run, not once a day, and doesn't need the computer on.
 
 **Considered.**
-- **Claude API from Apps Script** (via UrlFetchApp, since there's no SDK for Apps Script). Simple, but needs credits.
+- **The scheduled task** (the fallback). No credits, but it depends on its prompt and permission mode; anyone using
+  it should set its permission mode to Manual.
 - **A local model** (e.g. Ollama). See 4.
 
 ## 3. Send as little as possible, and redact what's sent
@@ -161,11 +165,14 @@ of random answers, from sensible to hostile, and checks the rules always hold. T
 of the checks were broken on purpose (allowing "Offer", skipping the grounding check, allowing any row to be
 deleted), and the tests caught each one.
 
-**What remains.** The review task uses the Google Sheets connector, which can write to any cell, not just Review
-Answer. The prompt limits it to Review Answer, but a fully hijacked model could still call the connector directly.
-Closing that gap needs per-task tool limits (Sheets read-only plus one column), which the app doesn't offer.
-The risk is limited: the model only ever sees trimmed, redacted text, Sheets version history can undo any edit, and
-the task has no other tools to send data out with.
+**What remains.** With the API path, a hijacked answer can still cause one wrong but allowed change to its own row
+(for example, marking that job Rejected). That is the price of automating at all, and Last Change shows it. With the
+scheduled-task fallback, the gap described under "The limit of all this" remains: only the prompt and the permission
+mode keep the task to Review Answer.
+
+**Outside this code.** Two habits keep the boundary intact: don't ask a Claude that has tools (connectors, a browser,
+a shell) to read the saved emails in Review Text, since that hands attacker-written text to a model that can act; and
+the same applies to any other AI that reads the inbox.
 
 ## 6. Flag instead of guessing
 

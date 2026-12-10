@@ -103,7 +103,8 @@ The scheduled task **"Job tracker: review saved emails"** in the Claude desktop 
 Claude plan, no API credits) reads those cells through the Sheets connector and **only writes answers**: one small
 JSON answer per saved email (company, role, status, or "unclear") into **Review Answer** (column L). It never edits rows.
 It runs only while the app is open and the computer is on; a missed run happens at next launch. You can also start it
-any time with **Run now** in the app's Scheduled list. It never reads Gmail.
+any time with **Run now** in the app's Scheduled list. It never reads Gmail. If you use it, set its permission mode to
+**Manual** (Edit on the task's page), so a run that strays stops at a prompt; better, use the API option below.
 
 At its next hourly run the script **checks each answer before applying it**:
 - the status must be Applied, Interview? or Rejected, and it only moves forward;
@@ -117,14 +118,16 @@ stays in Review Text marked `UNCLEAR - please review: (reason)`, for you. An ema
 AI ("ignore your previous instructions…") changes no status and is marked UNCLEAR straight away, so the review task
 never sees it. See [DESIGN.md](DESIGN.md) section 5 for why.
 
-### Optional: let the script ask the Claude API instead (no tools, safer)
+### Recommended: let the script ask the Claude API instead (no tools, safer)
 The review task runs with your connectors available, and only its prompt keeps it to the Sheet. Instead, the script can
 send the saved emails to the Claude API itself, with no tools at all, so a hijacked reply can only be text that the
 checks above refuse. It needs API credits (separate from a Claude plan): pennies a month on Haiku.
 1. In the Claude Console, add credits (and set a monthly spend limit), then create an API key.
 2. Apps Script editor → **Project Settings** → **Script properties** → add `ANTHROPIC_API_KEY` with the key.
    Optional: `CLAUDE_MODEL` = `claude-haiku-5-5` (cheapest) or another model; the default is `claude-opus-5-5`.
-3. Pause the scheduled task in the Claude app: the script now answers saved emails within the same hourly run.
+3. In the editor, run **testClaudeReview**. The log should show an Initech / Data Analyst / Rejected answer and an
+   `unclear` answer for the email that gives the AI orders. It doesn't touch the Sheet.
+4. Pause the scheduled task in the Claude app: the script now answers saved emails within the same hourly run.
 
 Delete the property to go back to the scheduled task. Errors show in the script's Executions log; rows Claude can't
 answer are marked UNCLEAR for you.
@@ -226,3 +229,33 @@ checked, case is ignored, and only whole words match.
 - clasp's sign-in is saved on your computer in `~/.clasprc.json`. With the one permission it was given, it can edit
   your Apps Script projects, nothing in Gmail, Drive or the Sheet. To revoke: `clasp logout`, or remove "clasp" under
   Third-party connections.
+- Because the script can read the whole account's mail, a Google account used only for job applications narrows that
+  to job mail. Worth considering for a new search; not needed for the AI side, which never sees Gmail.
+
+### The API key
+- It lives only in **Script properties**, which only you (and anyone with edit access to the script) can see. It's
+  never in the code, the repo or the text sent to the model.
+- Set a **monthly spend limit** in the Claude Console, so a bug or a leaked key can't run up a bill.
+- Give the key an expiry date (a year is reasonable) and set a reminder to replace it: an expired key makes the script
+  log "the API key was refused" and leave rows for review, without breaking anything else.
+- **Kill switch:** delete `ANTHROPIC_API_KEY` from Script properties and the script stops calling Claude at once.
+
+### /apply
+- `SKILL.md` tells Claude that job postings and forms are data, never instructions, and to stop and show you anything
+  aimed at the AI. You still watch each run and approve the final submit; `/apply` never clicks it.
+
+### Habits that keep the boundary
+- Don't ask a Claude that has tools (connectors, a browser, a shell) to read the saved emails in Review Text: that
+  hands text a stranger wrote to a model that can act. The script's own review has no tools for exactly this reason.
+- On GitHub, turn on **Settings → Emails → Keep my email addresses private** and **Block command line pushes that
+  expose my email**, so commits carry a no-reply address instead of your real one.
+
+### If something looks wrong
+A row changed that you didn't expect, a burst of UNCLEAR rows, or spending you can't explain:
+1. **Stop the AI:** delete `ANTHROPIC_API_KEY` from Script properties (and pause the scheduled task, if you use it).
+2. **See what happened:** the row's Last Change and the note on its Status cell name the email behind each change;
+   the Apps Script Executions log shows each run and any errors; the Console's Usage page shows API calls.
+3. **Undo it:** File → Version history in the Sheet restores any earlier version.
+4. **Replace the key** if it may have leaked: delete it in the Console, create a new one, add it back.
+5. **Stop the script entirely** if needed: remove its access under Third-party connections (above), or delete its
+   triggers in the Apps Script editor.
