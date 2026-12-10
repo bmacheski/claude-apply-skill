@@ -5,7 +5,8 @@ Why it's built this way (code vs LLM, privacy, testing): see [DESIGN.md](DESIGN.
 The tracker is the **Applications** tab of a Google Sheet named **Job Applications** (its IDs are in `profile.md`,
 which is gitignored).
 
-- `/apply` adds a row through Claude's Google Sheets connector once you say you've submitted.
+- `/apply` adds a row through Claude's Google Sheets connector once it sees you've submitted (it watches the tab for
+  the confirmation page; you can also just tell it).
 - The Apps Script below updates statuses from job emails hourly on weekdays; after each email sync it checks a small batch of Posting Links (6 per run, at most 2 per job site, each link once a day) and marks taken-down jobs "Posting removed". If the Sheet has a **Posting Check** column (column M; type the header yourself on an existing Sheet), each check writes its time and result there: `live`, `removed`, or `unknown` (the site blocked the check or gave no clear answer; it is retried the next day). LinkedIn links read "not checked", since LinkedIn is never fetched. The column only shows results; clearing or editing it doesn't change which links are checked. There is no web app and no public URL.
 
 ## 1. Install the script
@@ -97,16 +98,36 @@ Before it's saved, personal details are replaced, since an LLM reads this text:
 
 Company names, role titles and the wording that gives the status are kept. This is pattern-based: it catches the
 usual formats, not every possible one. The main protection is that little is sent: only emails the script
-couldn't work out, trimmed, and only to your own Claude account.
+couldn't work out, trimmed, and only to Claude (the Claude API under your own Console account, or your Claude plan if
+you use the scheduled task).
 
-The scheduled task **"Job tracker: review saved emails"** in the Claude desktop app (weekdays around 6:10 PM; it uses your
-Claude plan, no API credits) reads those cells through the Sheets connector and **only writes answers**: one small
-JSON answer per saved email (company, role, status, or "unclear") into **Review Answer** (column L). It never edits rows.
-It runs only while the app is open and the computer is on; a missed run happens at next launch. You can also start it
-any time with **Run now** in the app's Scheduled list. It never reads Gmail. If you use it, set its permission mode to
-**Manual** (Edit on the task's page), so a run that strays stops at a prompt; better, use the API option below.
+Claude answers each saved email with one small JSON answer (company, role, status, or "unclear"). It never edits rows
+and never reads Gmail. There are two ways to run it: the **Claude API** (recommended) or a **scheduled task** in the
+Claude desktop app.
 
-At its next hourly run the script **checks each answer before applying it**:
+### Recommended: the script asks the Claude API (no tools)
+The script sends the saved emails to the Claude API itself, with no tools at all, so a hijacked reply can only be text
+that the checks below refuse. Answers are checked and applied in the same hourly run. It needs API credits (separate
+from a Claude plan): pennies a month on Haiku.
+1. In the Claude Console, add credits (and set a monthly spend limit), then create an API key.
+2. Apps Script editor → **Project Settings** → **Script properties** → add `ANTHROPIC_API_KEY` with the key.
+   Optional: `CLAUDE_MODEL` = `claude-haiku-5-5` (cheapest) or another model; the default is `claude-opus-5-5`.
+3. In the editor, run **testClaudeReview**. The log should show an Initech / Data Analyst / Rejected answer and an
+   `unclear` answer for the email that gives the AI orders. It doesn't touch the Sheet.
+4. If you set up the scheduled task, pause it in the Claude app.
+
+Errors show in the script's Executions log; rows Claude can't answer are marked UNCLEAR for you. Delete the property
+to stop calling the API.
+
+### Without an API key: the scheduled task
+The scheduled task **"Job tracker: review saved emails"** in the Claude desktop app (weekdays around 6:10 PM; it uses
+your Claude plan, no API credits) reads those cells through the Sheets connector and writes its answers into
+**Review Answer** (column L); the script checks and applies them at its next hourly run. It runs only while the app is
+open and the computer is on; a missed run happens at next launch. You can also start it any time with **Run now** in
+the app's Scheduled list. It runs with your connectors available, and only its prompt keeps it to the Sheet, so set
+its permission mode to **Manual** (Edit on the task's page): a run that strays then stops at a prompt.
+
+### What the script checks before applying an answer
 - the status must be Applied, Interview? or Rejected, and it only moves forward;
 - the company and role must appear in that email;
 - a real company name is never replaced, and a role is only filled if blank;
@@ -115,22 +136,8 @@ At its next hourly run the script **checks each answer before applying it**:
 
 What passes is applied, with Last Change "Claude review (checked by script) …", and the cells are cleared. What fails
 stays in Review Text marked `UNCLEAR - please review: (reason)`, for you. An email that reads like instructions to an
-AI ("ignore your previous instructions…") changes no status and is marked UNCLEAR straight away, so the review task
-never sees it. See [DESIGN.md](DESIGN.md) section 5 for why.
-
-### Recommended: let the script ask the Claude API instead (no tools, safer)
-The review task runs with your connectors available, and only its prompt keeps it to the Sheet. Instead, the script can
-send the saved emails to the Claude API itself, with no tools at all, so a hijacked reply can only be text that the
-checks above refuse. It needs API credits (separate from a Claude plan): pennies a month on Haiku.
-1. In the Claude Console, add credits (and set a monthly spend limit), then create an API key.
-2. Apps Script editor → **Project Settings** → **Script properties** → add `ANTHROPIC_API_KEY` with the key.
-   Optional: `CLAUDE_MODEL` = `claude-haiku-5-5` (cheapest) or another model; the default is `claude-opus-5-5`.
-3. In the editor, run **testClaudeReview**. The log should show an Initech / Data Analyst / Rejected answer and an
-   `unclear` answer for the email that gives the AI orders. It doesn't touch the Sheet.
-4. Pause the scheduled task in the Claude app: the script now answers saved emails within the same hourly run.
-
-Delete the property to go back to the scheduled task. Errors show in the script's Executions log; rows Claude can't
-answer are marked UNCLEAR for you.
+AI ("ignore your previous instructions…") changes no status and is marked UNCLEAR straight away, so Claude never sees
+it. See [DESIGN.md](DESIGN.md) section 5 for why.
 
 ## How often it's wrong (Corrections tab)
 Each Company or Role the script fills gets a note on that cell (hover the corner triangle): what it wrote, where from
@@ -172,6 +179,8 @@ belong in it.
 - `test/claude.test.js`: the script asking the Claude API itself (fake API): no tools sent, hostile replies refused by the
   same checks, refusals and errors handled.
 - `test/formulas.test.js`: email text never reaches the sheet as a formula.
+- `test/postingcheck.test.js`: what the Posting Check column shows after each check (time and result), with
+  fetching stubbed.
 - `test/corrections.test.js`: the Corrections log: what counts as a correction (your first change to a script-filled
   Company or Role) and what never does, including a property test over random edits.
 - `test/properties.test.js`: property tests ([fast-check](https://fast-check.dev)). Random companies, roles, senders and
