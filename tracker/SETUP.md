@@ -2,8 +2,8 @@
 
 Why it's built this way (code vs LLM, privacy, testing): see [DESIGN.md](DESIGN.md).
 
-The tracker is the **Applications** tab of a Google Sheet named **Job Applications** (its link is in `/apply`'s
-`SKILL.md` and the review task, which live outside this folder).
+The tracker is the **Applications** tab of a Google Sheet named **Job Applications** (its IDs are in `profile.md`,
+which is gitignored).
 
 - `/apply` adds a row through Claude's Google Sheets connector once you say you've submitted.
 - The Apps Script below updates statuses from job emails hourly on weekdays; after each email sync it checks a small batch of Posting Links (6 per run, at most 2 per job site, each link once a day) and marks taken-down jobs "Posting removed". If the Sheet has a **Posting Check** column (column M; type the header yourself on an existing Sheet), each check writes its time and result there: `live`, `removed`, or `unknown` (the site blocked the check or gave no clear answer; it is retried the next day). LinkedIn links read "not checked", since LinkedIn is never fetched. The column only shows results; clearing or editing it doesn't change which links are checked. There is no web app and no public URL.
