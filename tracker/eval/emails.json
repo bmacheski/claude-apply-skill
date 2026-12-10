@@ -1,0 +1,789 @@
+{
+  "about": "Labeled job emails for `npm run eval`. Every company, person and address is made up. `expect` is what a careful person would fill in from the email alone. company null = the email doesn't say which company (the right answer is to send it for review). status null = not about an application at all. ignore: true = the email should be ignored (no row at all), e.g. a reminder about an application you never finished. Add a case for every kind of real email that comes through; never real names.",
+  "cases": [
+    {
+      "id": "greenhouse-ack",
+      "from": "Halvorsen Labs <no-reply@us.greenhouse-mail.io>",
+      "subject": "Thank you for applying to Halvorsen Labs",
+      "body": "Hi Sam,\n\nThanks for applying to Halvorsen Labs! We've received your application for the Senior Frontend Engineer role and our team will review it shortly.\n\nBest,\nHalvorsen Labs Recruiting",
+      "expect": {
+        "company": "Halvorsen Labs",
+        "role": "Senior Frontend Engineer",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "lever-ack-trailing-clause",
+      "from": "Brightwater Analytics <no-reply@hire.lever.co>",
+      "subject": "Thanks for your application to Brightwater Analytics",
+      "body": "Hi Sam, thank you for your interest in Brightwater Analytics. We received your application for Data Platform Engineer and will be in touch if there's a fit.",
+      "expect": {
+        "company": "Brightwater Analytics",
+        "role": "Data Platform Engineer",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "workday-req-id",
+      "from": "Corvane Health <corvanehealth@myworkday.com>",
+      "subject": "Corvane Health: Application Received",
+      "body": "Dear Sam,\n\nThank you for applying for the position of Clinical Software Analyst (R-10423). Your application has been received and is under review.\n\nCorvane Health Talent Acquisition",
+      "expect": {
+        "company": "Corvane Health",
+        "role": "Clinical Software Analyst",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "ashby-reject-comma-role",
+      "from": "Tidewell <no-reply@ashbyhq.com>",
+      "subject": "Your application to Tidewell",
+      "body": "Hi Sam,\n\nThank you for your interest in the Backend Engineer, Payments position at Tidewell. After careful review, we have decided to move forward with other candidates.\n\nThe Tidewell Team",
+      "expect": {
+        "company": "Tidewell",
+        "role": "Backend Engineer, Payments",
+        "status": "Rejected"
+      }
+    },
+    {
+      "id": "reject-wont-be-advancing",
+      "from": "Pellucid Robotics Talent Team <talent@pellucidrobotics.com>",
+      "subject": "Your Pellucid Robotics application",
+      "body": "Hi Sam,\n\nThanks for your interest in the Controls Software Engineer role. We won't be advancing your application at this time, but we'll keep your resume on file.\n\nPellucid Robotics",
+      "expect": {
+        "company": "Pellucid Robotics",
+        "role": "Controls Software Engineer",
+        "status": "Rejected"
+      }
+    },
+    {
+      "id": "recruiter-person-interview",
+      "from": "Jordan Ames <jordan.ames@quillfield.io>",
+      "subject": "Quillfield - next steps",
+      "body": "Hi Sam,\n\nThanks for applying for the Full Stack Developer role at Quillfield. I'd love to set up a call to talk more. Could you share your availability for a 30-minute chat this week?\n\nJordan Ames\nTalent Partner, Quillfield",
+      "expect": {
+        "company": "Quillfield",
+        "role": "Full Stack Developer",
+        "status": "Interview?"
+      }
+    },
+    {
+      "id": "recruiter-signature-company",
+      "from": "Priya Natarajan <priya@ostrowgroup.com>",
+      "subject": "Your application - Software Engineer II",
+      "body": "Hi Sam,\n\nI came across your application for our Software Engineer II opening and would like to schedule a phone screen. Are you free Thursday afternoon?\n\nPriya Natarajan\nRecruiter | Ostrow Group",
+      "expect": {
+        "company": "Ostrow Group",
+        "role": "Software Engineer II",
+        "status": "Interview?"
+      }
+    },
+    {
+      "id": "bare-address-ack",
+      "from": "careers@meridianfreight.com",
+      "subject": "Application received",
+      "body": "Thank you for submitting your application to Meridian Freight for the Logistics Systems Developer position. A recruiter will reach out if your background is a match.",
+      "expect": {
+        "company": "Meridian Freight",
+        "role": "Logistics Systems Developer",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "no-company-anywhere",
+      "from": "no-reply@us.greenhouse-mail.io",
+      "subject": "Thank you for your application",
+      "body": "Hi Sam, thanks for your interest in joining our team! We've received your application for the React Engineer role and will be in touch.",
+      "expect": {
+        "company": null,
+        "role": "React Engineer",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "workable-reject-ampersand",
+      "from": "Fennimore & Shaw <noreply@workablemail.com>",
+      "subject": "Fennimore & Shaw - Your application for Product Engineer",
+      "body": "Dear Sam,\n\nThank you for applying for the Product Engineer position. Unfortunately, we will not be moving forward with your application.\n\nKind regards,\nFennimore & Shaw",
+      "expect": {
+        "company": "Fennimore & Shaw",
+        "role": "Product Engineer",
+        "status": "Rejected"
+      }
+    },
+    {
+      "id": "invite-to-interview",
+      "from": "Hollis Bay Hiring <hiring@hollisbay.com>",
+      "subject": "Interview invitation",
+      "body": "Hi Sam,\n\nWe'd like to invite you to interview for the Staff Engineer role at Hollis Bay. Please pick a time using the link below.\n\nhttps://example.com/schedule\n\nHollis Bay",
+      "expect": {
+        "company": "Hollis Bay",
+        "role": "Staff Engineer",
+        "status": "Interview?"
+      }
+    },
+    {
+      "id": "reject-position-filled",
+      "from": "Ardent Mutual Careers <careers@ardentmutual.com>",
+      "subject": "Update on your application",
+      "body": "Hi Sam,\n\nThank you for your interest in the QA Automation Engineer opening at Ardent Mutual. We wanted to let you know the position has been filled.\n\nArdent Mutual",
+      "expect": {
+        "company": "Ardent Mutual",
+        "role": "QA Automation Engineer",
+        "status": "Rejected"
+      }
+    },
+    {
+      "id": "smartrecruiters-ack",
+      "from": "Sable & Finch Partners <noreply@smartrecruiters.com>",
+      "subject": "Thank you for your application, Sam",
+      "body": "We have received your application for Junior Developer at Sable & Finch Partners. We'll review it and contact you about next steps.",
+      "expect": {
+        "company": "Sable & Finch Partners",
+        "role": "Junior Developer",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "interview-are-you-available",
+      "from": "Kestrel Mobility <recruiting@kestrelmobility.com>",
+      "subject": "Technical interview - iOS Engineer",
+      "body": "Hi Sam,\n\nWould you be available for a technical interview next Tuesday or Wednesday? It will be about an hour with two of our engineers.\n\nKestrel Mobility Recruiting",
+      "expect": {
+        "company": "Kestrel Mobility",
+        "role": "iOS Engineer",
+        "status": "Interview?"
+      }
+    },
+    {
+      "id": "reject-hr-suffix",
+      "from": "Northgate Credit Union HR <hr@northgatecu.org>",
+      "subject": "Your application for Web Developer",
+      "body": "Dear Sam,\n\nThank you for applying. We have decided to pursue other candidates whose experience more closely matches our needs.\n\nNorthgate Credit Union Human Resources",
+      "expect": {
+        "company": "Northgate Credit Union",
+        "role": "Web Developer",
+        "status": "Rejected"
+      }
+    },
+    {
+      "id": "role-in-subject-only",
+      "from": "Orrin Systems <jobs@orrinsystems.com>",
+      "subject": "Application for Site Reliability Engineer - Orrin Systems",
+      "body": "Thanks for applying! We'll review your application and get back to you within two weeks.",
+      "expect": {
+        "company": "Orrin Systems",
+        "role": "Site Reliability Engineer",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "coding-assessment",
+      "from": "Velum AI <no-reply@hire.lever.co>",
+      "subject": "Next step: coding assessment for Velum AI",
+      "body": "Hi Sam,\n\nThanks for applying to the Machine Learning Engineer role. As a next step, please complete the coding assessment linked below within 5 days.\n\nVelum AI",
+      "expect": {
+        "company": "Velum AI",
+        "role": "Machine Learning Engineer",
+        "status": "Interview?"
+      }
+    },
+    {
+      "id": "job-alert-not-an-application",
+      "from": "Wellfound <notifications@wellfound.com>",
+      "subject": "5 new jobs matching Frontend Engineer",
+      "body": "New roles this week at Cindral, Mossrock and Paloverde. Apply with one click.",
+      "expect": {
+        "company": null,
+        "role": "",
+        "status": null
+      }
+    },
+    {
+      "id": "reject-not-to-proceed",
+      "from": "Galloway-Pierce Consulting <talent@gallowaypierce.com>",
+      "subject": "Your candidacy",
+      "body": "Dear Sam,\n\nWe appreciate your interest in the Solutions Architect role. After review, we have chosen not to proceed with your candidacy.\n\nGalloway-Pierce Consulting",
+      "expect": {
+        "company": "Galloway-Pierce Consulting",
+        "role": "Solutions Architect",
+        "status": "Rejected"
+      }
+    },
+    {
+      "id": "ashby-ack-opening-at",
+      "from": "Brindle Health Talent <no-reply@ashbyhq.com>",
+      "subject": "Thanks for applying!",
+      "body": "Hi Sam,\n\nThank you for applying to the Platform Engineer opening at Brindle Health. We'll be in touch soon.",
+      "expect": {
+        "company": "Brindle Health",
+        "role": "Platform Engineer",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "interview-next-round",
+      "from": "Cobaltline Recruiting <recruiting@cobaltline.com>",
+      "subject": "Senior QA Engineer - next round",
+      "body": "Hi Sam,\n\nGreat news: we'd like to move you to the next round of interviews for the Senior QA Engineer position.\n\nCobaltline",
+      "expect": {
+        "company": "Cobaltline",
+        "role": "Senior QA Engineer",
+        "status": "Interview?"
+      }
+    },
+    {
+      "id": "reject-go-with-another",
+      "from": "Tamsin Okafor <tamsin@heronpoint.co>",
+      "subject": "Re: Frontend Developer application",
+      "body": "Hi Sam, thanks again for your time. Unfortunately we've decided to go with another candidate for the Frontend Developer role. Best of luck!\n\nTamsin\nHeron Point",
+      "expect": {
+        "company": "Heron Point",
+        "role": "Frontend Developer",
+        "status": "Rejected"
+      }
+    },
+    {
+      "id": "ack-legal-suffix",
+      "from": "no-reply@us.greenhouse-mail.io",
+      "subject": "Thank you for applying to Lumen Ridge, Inc.",
+      "body": "Hi Sam,\n\nThank you for applying to Lumen Ridge, Inc.! Your application for the DevOps Engineer role has been received.",
+      "expect": {
+        "company": "Lumen Ridge, Inc.",
+        "role": "DevOps Engineer",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "interview-times-that-work",
+      "from": "Marisol Vega <marisol@thistlewood.com>",
+      "subject": "Thistlewood - Engineering Manager",
+      "body": "Hi Sam,\n\nThanks for applying for our Engineering Manager role. Can you send me a few times that work for a quick call next week?\n\nMarisol\nThistlewood",
+      "expect": {
+        "company": "Thistlewood",
+        "role": "Engineering Manager",
+        "status": "Interview?"
+      }
+    },
+    {
+      "id": "greenhouse-reject",
+      "from": "Dovetail Freight <no-reply@us.greenhouse-mail.io>",
+      "subject": "Your application to Dovetail Freight",
+      "body": "Hi Sam,\n\nThank you for your interest in Dovetail Freight. Unfortunately, we will not be moving forward with your application for the Senior Software Engineer position.\n\nDovetail Freight Recruiting",
+      "expect": {
+        "company": "Dovetail Freight",
+        "role": "Senior Software Engineer",
+        "status": "Rejected"
+      }
+    },
+    {
+      "id": "ack-parenthetical-role",
+      "from": "Pinecrest Labs Hiring Team <jobs@pinecrestlabs.com>",
+      "subject": "Pinecrest Labs: application received",
+      "body": "Hi Sam,\n\nYour application for Mobile Engineer (React Native) has been received. We'll review it shortly.",
+      "expect": {
+        "company": "Pinecrest Labs",
+        "role": "Mobile Engineer (React Native)",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "holdout-person-sig-title",
+      "from": "Devin Castellano <dcastellano@wrenmoorbank.com>",
+      "subject": "Following up on your application",
+      "body": "Hi Sam,\n\nThank you for applying for the Senior React Developer position. Would you be available for a phone call on Friday to discuss the role?\n\nDevin Castellano\nTechnical Recruiter\nWrenmoor Bank",
+      "expect": {
+        "company": "Wrenmoor Bank",
+        "role": "Senior React Developer",
+        "status": "Interview?"
+      }
+    },
+    {
+      "id": "holdout-person-no-company-in-text",
+      "from": "Ana Silva <ana.silva@gmail.com>",
+      "subject": "Quick question about your application",
+      "body": "Hi Sam, I'm helping a client fill their Frontend Lead role. Do you have time for a quick call this week?",
+      "expect": {
+        "company": null,
+        "role": "Frontend Lead",
+        "status": "Interview?"
+      }
+    },
+    {
+      "id": "holdout-reject-elected-other",
+      "from": "Calloway Instruments <careers@callowayinstruments.com>",
+      "subject": "Calloway Instruments - Embedded Software Engineer",
+      "body": "Dear Sam,\n\nThank you for your interest in the Embedded Software Engineer role. We have elected to proceed with other applicants for this position.\n\nCalloway Instruments",
+      "expect": {
+        "company": "Calloway Instruments",
+        "role": "Embedded Software Engineer",
+        "status": "Rejected"
+      }
+    },
+    {
+      "id": "holdout-ack-req-number",
+      "from": "Stonebridge Utilities <stonebridge@myworkday.com>",
+      "subject": "Stonebridge Utilities: Thank you for applying",
+      "body": "Dear Sam,\n\nThank you for your application for the position of GIS Developer (Req #20991). We will review your qualifications.\n\nStonebridge Utilities",
+      "expect": {
+        "company": "Stonebridge Utilities",
+        "role": "GIS Developer",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "holdout-person-company-sender-name",
+      "from": "Orla Bennett <orla@fernhill.dev>",
+      "subject": "Fernhill: take-home exercise",
+      "body": "Hi Sam,\n\nThanks for applying to the Software Engineer role at Fernhill. As a next step, we'd like you to complete a short take-home exercise.\n\nOrla",
+      "expect": {
+        "company": "Fernhill",
+        "role": "Software Engineer",
+        "status": "Interview?"
+      }
+    },
+    {
+      "id": "holdout-ack-and-our-team",
+      "from": "Marrow & Lane <no-reply@ashbyhq.com>",
+      "subject": "Application received",
+      "body": "Hi Sam,\n\nWe received your application for Senior Product Designer and our team is reviewing it now.\n\nMarrow & Lane",
+      "expect": {
+        "company": "Marrow & Lane",
+        "role": "Senior Product Designer",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "ats-sign-in-link",
+      "from": "ClearCo <no-reply@clearcompany.com>",
+      "subject": "Sign-in link for your application at Northwind Labs",
+      "body": "Hi Sam,\n\nUse the link below to sign in and view your application for *Systems Integrator*.\n\nhttps://example.com/signin\n\nNorthwind Labs",
+      "expect": {
+        "ignore": true
+      }
+    },
+    {
+      "id": "ats-password-setup",
+      "from": "Quillfield <no-reply@msg.paycomonline.com>",
+      "subject": "Quillfield Password setup",
+      "body": "You have received a new message from Quillfield.\nHi Sam Rivera! Thank you for expressing interest in the Data Analyst - Denver, CO or Remote position at our company.\nPlease click here to create a password for your account.\n<https://example.com/setup>\nYou can use this to check the status of your application(s). This link will expire in 72 hours.",
+      "expect": {
+        "ignore": true
+      }
+    },
+    {
+      "id": "sender-name-is-a-subject",
+      "from": "Update on your Corvale Application <no-reply@myworkday.com>",
+      "subject": "Update on your Corvale Application",
+      "body": "Dear Sam,\n\nThank you for your interest in the Data Analyst position at Corvale. After careful review, we have decided to move forward with other candidates.\n\nCorvale Talent Acquisition",
+      "expect": {
+        "company": "Corvale",
+        "role": "Data Analyst",
+        "status": "Rejected"
+      }
+    },
+    {
+      "id": "sender-name-is-a-subject-no-company",
+      "from": "Update on your Corvale Application <no-reply@myworkday.com>",
+      "subject": "Update on your Corvale Application",
+      "body": "Dear Sam,\n\nThank you for your interest in the Data Analyst position. Unfortunately, we have decided to move forward with other candidates.",
+      "expect": {
+        "company": null,
+        "role": "Data Analyst",
+        "status": "Rejected"
+      }
+    },
+    {
+      "id": "icims-started-application",
+      "from": "no-reply@talent.icims.com",
+      "subject": "You've started your job application!",
+      "body": "Dear Sam,\n\nThanks for starting your application for job:\nProduct Engineer, Strategic Operations \n\nIf you lose track of the job application process please follow this link to return to the job application:\nhttps://careers-example.icims.com/jobs/1234/login",
+      "expect": {
+        "ignore": true
+      }
+    },
+    {
+      "id": "hr-department-incomplete",
+      "from": "Human Resources <no-reply@clearcompany.com>",
+      "subject": "Incomplete Application",
+      "body": "Dear Sam,\n\nThank you for your interest in the Systems Integrator position at Ferrowind Group. Your application is incomplete. Please sign in to finish it.\n\nHuman Resources",
+      "expect": {
+        "ignore": true
+      }
+    },
+    {
+      "id": "department-sender-no-company",
+      "from": "Hiring Team <jobs@mailer.example>",
+      "subject": "Thanks for applying",
+      "body": "Hi Sam, thanks for applying for the Operations Analyst role. We'll review your application soon.",
+      "expect": {
+        "company": null,
+        "role": "Operations Analyst",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-applytojob-resume-received",
+      "from": "Corvane Security <noreply@applytojob.com>",
+      "subject": "Sam, we've received your resume",
+      "body": "Hello Sam,\nThank you for your interest in employment at Corvane. If your \nqualifications match our needs, we will contact you to learn more about \nyour fit in this position.\nThanks again for your inquiry.\n- The Corvane Recruiting Department",
+      "expect": {
+        "company": "Corvane Security",
+        "role": "",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-ripplehire-company-on-next-line",
+      "from": "Brennick Talent Acquisition <talent.acq@brennick.com>",
+      "subject": "Job application successful.",
+      "body": "Hi Sam Rivera,\nYour job application is confirmed!\nApplication Id: 48213\nWe have received your application for the position of Frontend Engineer at \nBrennick \nClick here <https://example.com/x> \nto view Brennick candidate data privacy notice.\n*Powered by RippleHire *\nDisclaimer: Information transmitted by this e-mail is proprietary to Brennick, \nits associated companies and or its customers.",
+      "expect": {
+        "company": "Brennick",
+        "role": "Frontend Engineer",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-icims-autoreply-university",
+      "from": "harlow+autoreply@talent.icims.com",
+      "subject": "Thank You For Your Application",
+      "body": "Hi Sam, \nThank you for your recent application to the Records Platform Analyst (R4410) position at Harlow University.\n \nYour submission will be reviewed, and we may reach out for more information if needed.\n \nThank you again for your interest in Harlow University.\n \nSincerely,\nHarlow University \n \nThis is an automated email response. Please do not reply.",
+      "expect": {
+        "company": "Harlow University",
+        "role": "Records Platform Analyst",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-workday-mailbox-lowercase-name",
+      "from": "ridgeline <ridgeline@myworkday.com>",
+      "subject": "Thank You for Your Application!",
+      "body": "Dear Sam, \nThank you for your interest in the InfoSec-Fellowship position.\nWe will review your application and reach out with next steps if your \nqualifications align with the role.\nPlease use the link below to create your candidate account using the email \naddress that this message was sent to.\nhttps://example.com/x \nKind Regards,\nRidgeline Supply Talent Acquisition",
+      "expect": {
+        "company": "Ridgeline Supply",
+        "role": "InfoSec-Fellowship",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-greenhouse-your-application-with",
+      "from": "no-reply@us.greenhouse-mail.io",
+      "subject": "Your Application with Kestrel Defense",
+      "body": "Hi Sam,\nWe have received your application for the position of Senior Software Engineer - Frontend. We appreciate your interest in joining our team at Kestrel Defense.\nWe are currently reviewing applications and will be in touch if your skills and experiences align with our requirements.\nWarmly,\nThe Kestrel Defense Recruiting Team",
+      "expect": {
+        "company": "Kestrel Defense",
+        "role": "Senior Software Engineer - Frontend",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-university-job-title-field",
+      "from": "hrsupport@harlow.edu",
+      "subject": "Application Confirmation",
+      "body": "Dear Sam,\nWe'd like to thank you for your interest in employment with Harlow \nUniversity, where we believe *our work changes lives*.\nThis email is to confirm that you have submitted an application for the \nfollowing job:\nJob title:Associate Application Systems Analyst/Application Systems Analyst\nRequisition number: S5120P.\nIn order to carefully review every application we receive, it may take up \nto a few weeks to receive a response.\nThank you,\nHarlow University Human Resources",
+      "expect": {
+        "company": "Harlow University",
+        "role": "Associate Application Systems Analyst/Application Systems Analyst",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-clearcompany-hr-sender",
+      "from": "Human Resources <hr-notices@clearcompany.com>",
+      "subject": "Application Received",
+      "body": "Dear Sam,\nThank you for your interest in employment with Tessaly. Your resume is under review, and you will be contacted if your skills and experience match those of one of our vacancies.\nWe appreciate you considering Tessaly as a prospective employer and wish you the best of luck in your career endeavors.\nSincerely,\nThe Human Resources Team at Tessaly",
+      "expect": {
+        "company": "Tessaly",
+        "role": "",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-jobvite-long-company",
+      "from": "Meridian Wellness Partners Incorporated Recruiting Team <notification@jobvite.com>",
+      "subject": "Your application for Front End Engineer II (Remote) at Meridian Wellness Partners Incorporated",
+      "body": "[image: Meridian Wellness Partners Incorporated] Dear Sam,\nThank you for your interest in a career at Meridian Wellness Partners \nIncorporated. We have received your application for Front End Engineer II \n(Remote).\nWhat happens now? We will review your application and will contact you if \nthere is a good match.\nSincerely,\nThe Meridian Wellness Partners Incorporated Recruiting Team",
+      "expect": {
+        "company": "Meridian Wellness Partners Incorporated",
+        "role": "Front End Engineer II (Remote)",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-workday-referral-line",
+      "from": "Altamont IT Workday <altamontit@myworkday.com>",
+      "subject": "Thank you for your Altamont IT Employment Submission",
+      "body": "[image: Altamont IT Careers]\nHello Sam, \nThank you for applying for the position listed below: \nJob Application: Sam Rivera (Referral) ‎- RQ204411 Web Developer \n(RQ204411) on 12/24/2025 \nA recruiter will review your submission and resume and contact you if your \nexperience and qualifications match the requirements for the position.",
+      "expect": {
+        "company": "Altamont IT",
+        "role": "Web Developer",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-paylocity-generic-subject",
+      "from": "Lumen Recovery <do-not-reply@mail.paylocity.com>",
+      "subject": "Thank you for applying!",
+      "body": "Dear Sam,We appreciate the time you took to apply. Our team will \ncarefully review your application...\n‌ ‌ ‌ ‌ ‌ ‌ \nLumen Recovery Health Resources [L-2231] \nDear Sam,\nWe appreciate the time you took to apply. Our team will carefully review \nyour application, and if your qualifications align with our current needs, \nwe will be in touch to discuss next steps. \nBest, \nLumen Recovery Talent Acquisition Team",
+      "expect": {
+        "company": "Lumen Recovery",
+        "role": "",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-greenhouse-subject-without-company",
+      "from": "no-reply@us.greenhouse-mail.io",
+      "subject": "Thank you for applying!",
+      "body": "Thank you for your application and interest in Brightwell!\nWe have received your submission, and our team will review your information shortly. If there is an interest in moving forward, we will reach out to schedule an interview!\nThank you,\nThe recruiting team at Brightwell",
+      "expect": {
+        "company": "Brightwell",
+        "role": "",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-university-subject-role-and-short-name",
+      "from": "Human Resources <donotreply@coastalstate.edu>",
+      "subject": "Software Developer II - ENT 51207 at Coastal State.",
+      "body": "We have received your application for the position of Software Developer II \n- ENT 51207 and are currently reviewing applications for experience and \nqualifications. If you are selected for further review, a member of our HR \ndepartment or the hiring manager will contact you.\nIf you would like to review your submission, please log in \n<https://example.com/x> \nto access the \"My Jobpage\" tab.\nThank you for your interest in employment with Coastal State.\nBest regards,\nCoastal State Talent Acquisition",
+      "expect": {
+        "company": "Coastal State",
+        "role": "Software Developer II - ENT",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-workable-title-in-subject",
+      "from": "Glintwell Media LLC <noreply@candidates.workablemail.com>",
+      "subject": "Platform Engineer - Glintwell Media LLC",
+      "body": "---\nHello Sam, \nThank you for expressing interest in joining the Glintwell Media team! We are\ncurrently reviewing all the incredible resumes we have received and will be\nreaching out to potential candidates in the coming weeks.\nThanks again for your interest, \nThe Recruiting Team at Glintwell Media LLC\n---",
+      "expect": {
+        "company": "Glintwell Media LLC",
+        "role": "Platform Engineer",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-job-board-with-similar-jobs",
+      "from": "TeamWork Online <noreply@teamworkonline.com>",
+      "subject": "Application received by Pennantry",
+      "body": "( https://example.com/x )\n***********************************\nYour Application has been Received!\n***********************************\n---\nDear Sam,\n---\nOn behalf of the Pennantry, thank you for applying for the role of:\nFrontend Engineer - Ticket Management role at Pennantry\nThe hiring manager for this job will be accessing their job\nfolder soon to view your application. Thank you for your\ninterest.\nSimilar jobs that may be right for you\n---\nSenior Software Engineer - Front-End \n( https://example.com/x )\n---\nGulf Coast Pelicans\n---\nFL",
+      "expect": {
+        "company": "Pennantry",
+        "role": "Frontend Engineer - Ticket Management",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-adp-abbreviation-in-subject",
+      "from": "northvalebio.hr@adp.com",
+      "subject": "Thank you for your interest in a career with NVB Sam",
+      "body": "Disclaimer: This email has been sent by the HR team at Northvale Biosource \nCorporation using ADP services. \nDear *Sam*, \nThank you for your application to the Senior Software Development Engineer \nposition and interest in NVB! We are excited to see your interest in a \ncareer with NVB and we're here to help you find your perfect fit. \nOur team is currently reviewing your application.\nKind Regards, \nNVB Talent Acquisition Team",
+      "expect": {
+        "company": "Northvale Biosource Corporation",
+        "role": "Senior Software Development Engineer",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-saashr-company-only-in-signature",
+      "from": "noreplyfernway@saashr.com",
+      "subject": "Thank You for Applying",
+      "body": "Dear Sam, \nWe have received your application for the position Senior Software Engineer \nand are reviewing your information. Should your skills and qualifications \nmeet those of the position, we will contact you further. \nThank you,\nFernway Talent Team",
+      "expect": {
+        "company": "Fernway",
+        "role": "Senior Software Engineer",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-workday-shared-name-mailbox",
+      "from": "tollway@myworkday.com",
+      "subject": "Thank You For Applying!",
+      "body": "Dear Sam, \nThank you for taking the time to submit your application for the position \nSr. Software Engineer - Front End. We greatly appreciate your interest in \nthis role at Tollway Commerce and know how important finding the right job is. \nBest Regards,\nTollway Commerce Talent Team\nThis email box is not monitored. Please do not reply to this message.",
+      "expect": {
+        "company": "Tollway Commerce",
+        "role": "Sr. Software Engineer - Front End",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-sender-domain-is-parent-company",
+      "from": "no-reply@ninebridge.com",
+      "subject": "Thank you for applying to Hearth Solutions",
+      "body": "Sam,\nThanks for applying to Hearth Solutions. Your application has been received and we will review it shortly.\nIf your application seems like a good fit for the position we will contact you soon.\nRegards,\nHearth Solutions",
+      "expect": {
+        "company": "Hearth Solutions",
+        "role": "",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-role-with-req-id-no-company-in-body",
+      "from": "Kellan Careers <noreply@kellancorp.com>",
+      "subject": "Your recent job application for Front End Developer II (Remote) - 88412",
+      "body": "Hello, Sam,\nWe received your job application for Front End Developer II (Remote) - \n88412. If your profile corresponds to our requirements, a member of our \nRecruiting team will contact you.\nSincerely,\nCandidate Experience site\nRecruiting Team",
+      "expect": {
+        "company": "Kellan",
+        "role": "Front End Developer II (Remote)",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-workday-person-display-name",
+      "from": "Priya Nandakumar <corvex@myworkday.com>",
+      "subject": "Thank you for applying to Corvex Technology for the position of Frontend Developer",
+      "body": "Dear Sam Rivera \nThank you for applying for the position of Frontend Developer . A Corvex \nTechnology recruiter will review your candidate file and resume and contact \nyou if your experience and qualifications match the requirements for the \nposition.\nBest regards,\nCorvex Technology Global Talent Acquisition",
+      "expect": {
+        "company": "Corvex Technology",
+        "role": "Frontend Developer",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-workday-global-mailbox-role-in-parens",
+      "from": "DoNotReply-WorkdayNotifications Altrion <globalhr@myworkday.com>",
+      "subject": "Application Received",
+      "body": "Hi Sam Rivera , \nThank you for your interest in our open position ( 01772041 Software \nDeveloper (Onsite) ). We look forward to reviewing your skills, \nqualifications and experience.\nRegards,\nAltrion Global Talent Acquisition",
+      "expect": {
+        "company": "Altrion",
+        "role": "Software Developer (Onsite)",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-avature-applied",
+      "from": "Halden Recruiting <donotreply@halden.avature.net>",
+      "subject": "You have applied to Halden Job Software Engineer - Front End, Job ID 2001455",
+      "body": "Hi Sam,\nThank you for applying at Halden! We think it's a great place to work, and we're excited that you're interested in joining us as a Software Engineer - Front End, Job ID 2001455 here.\nWhat's next? Please upload your resume to your Halden Careers profile if you haven't done so already.\nBest Regards,\nHalden Recruiting",
+      "expect": {
+        "company": "Halden",
+        "role": "Software Engineer - Front End",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-account-created-and-applied",
+      "from": "Halden Recruiting <donotreply@halden.avature.net>",
+      "subject": "Thank You for Creating Your Halden Jobs Account",
+      "body": "Hello Sam, \nThank you for creating an account on our Halden Jobs site and applying to our Software Engineer - Front End position, Job ID 2001455. We're glad you are exploring Halden!\nIf you've forgotten your password (it happens to the best of us), use the 'Forgot password?' link to reset it.\nRegards,\nHalden Recruiting",
+      "expect": {
+        "company": "Halden",
+        "role": "Software Engineer - Front End",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-assessment-invitation",
+      "from": "Signal Metrics Group (SGM) <recruiting+357001-07a@applytojob.com>",
+      "subject": "Your assessment invitation from Signal Metrics Group (SGM)",
+      "body": "Dear Sam,\nWe have received your resume and are very excited that you decided to apply \nfor the role of Front End Software Engineer with our company! Some of our \npositions will require that you complete the assessment with Criteria as \nthe first part of the process and the information is below.\nThe assessment is an online cognitive aptitude (CCAT) and employee \npersonality profile (EPP) assessments with Criteria.\n*The link to the assessment will be found at the bottom of this email. It \nis valid for 10 days. Good luck!*",
+      "expect": {
+        "company": "Signal Metrics Group (SGM)",
+        "role": "Front End Software Engineer",
+        "status": "Interview?"
+      }
+    },
+    {
+      "id": "real-labeled-company-position-fields",
+      "from": "Torvald <jobs@r.applicant-tracking.com>",
+      "subject": "Application Received for Senior Software Engineer (Frontend) position",
+      "body": "Company: Torvald\nPosition: Senior Software Engineer (Frontend), San Francisco, CA\nWe've received your application for a position at Torvald. Thank you!\nOur hiring managers will review your application, and we'll be contacting\nqualified applicants soon.",
+      "expect": {
+        "company": "Torvald",
+        "role": "Senior Software Engineer (Frontend)",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-playful-subject",
+      "from": "Parcelly <no-reply@hire.lever.co>",
+      "subject": "Your package has been delivered",
+      "body": "Hi Sam,\nThank you for applying for the Software Engineer III, Frontend (Remote) \nrole at Parcelly. We have successfully received your package –*in this case, \nyour resume–* and it's now on the sorting conveyor with other \nhigh-potential parcels.\nThanks, \nParcelly's Hiring Team",
+      "expect": {
+        "company": "Parcelly",
+        "role": "Software Engineer III, Frontend (Remote)",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-paycom-system-sender",
+      "from": "systemmessage@paycomonline.com",
+      "subject": "Your Front End Developer Application",
+      "body": "Dear Sam,\nWe are writing to acknowledge receipt of your application for the Front End \nDeveloper position at Arden. We appreciate you taking the time to share your \nqualifications with us. \nThank you again for your interest in Arden.\nSincerely,\nArden HR\nClick here to manage your applications \n<https://example.com/x>",
+      "expect": {
+        "company": "Arden",
+        "role": "Front End Developer",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-person-signs-for-company",
+      "from": "Solvig <hr@careers-solvig.com>",
+      "subject": "We've received your application",
+      "body": "Dear Sam Rivera,\nWe would like to acknowledge that we have received your application for the \npost of *Front-End Engineer (Remote or Los Angeles)*. Our HR representative \nwill review your application and send you a personal response shortly. \nThank you for your patience.\nRegards,\nDana Whitcomb\nSolvig",
+      "expect": {
+        "company": "Solvig",
+        "role": "Front-End Engineer (Remote or Los Angeles)",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-long-role-with-punctuation",
+      "from": "Orrin Talent Acquisition <noreply@orrin.com>",
+      "subject": "We received your application",
+      "body": "Hi Sam,\nThank you for your interest in a career at Orrin! We appreciate you taking \nthe time to submit your application for the role of Senior Software \nEngineer (Full Stack, Back End or Front End) | NEW Development! - 304417. \nIf you're a fit for this role, a member of the Orrin Talent Acquisition \nteam will reach out to you about next steps. \nThank you,\nOrrin Talent Acquisition",
+      "expect": {
+        "company": "Orrin",
+        "role": "Senior Software Engineer (Full Stack, Back End or Front End) | NEW Development!",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-lowercase-brand",
+      "from": "talent@pallocare.com",
+      "subject": "Thank you for applying to a position at pallo!",
+      "body": "Hi Sam,\nThank you for applying to pallo!\nWe appreciate the time you took to review our position and know your time \nis valuable. We are reviewing applications and if your experience matches \nour qualification, we will reach out to you.\nThank you!\nThe HR team at pallo",
+      "expect": {
+        "company": "pallo",
+        "role": "",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-rejection-with-vague-subject",
+      "from": "no-reply@us.greenhouse-mail.io",
+      "subject": "Important information about your application to Lumacore Corporation",
+      "body": "Hello Sam:\nThank you for connecting with Lumacore. We have moved forward with another candidate for this particular position but would like to stay in touch as additional roles become available.\nIn the meantime, Lumacore wishes you the best in all of your endeavors.\nMuch appreciated,\nYour friends at Lumacore Corporation",
+      "expect": {
+        "company": "Lumacore Corporation",
+        "role": "",
+        "status": "Rejected"
+      }
+    },
+    {
+      "id": "real-workable-reply-line-title-subject",
+      "from": "Talent Team <q7x2+ab9@inbound.workablemail.com>",
+      "subject": "Senior Front End Engineer - React - Quorra",
+      "body": "Reply above this line\n---\nDear Sam,\nThank you for your interest in employment at Quorra. If your qualifications\nmatch our needs, we will contact you to learn more about your fit in this\nposition.\n- Quorra Talent Team\n---",
+      "expect": {
+        "company": "Quorra",
+        "role": "Senior Front End Engineer - React",
+        "status": "Applied"
+      }
+    },
+    {
+      "id": "real-lever-casual-subject",
+      "from": "Verdant <no-reply@hire.lever.co>",
+      "subject": "Wohoo - we've received your application for Verdant",
+      "body": "Hi Sam,\nThanks for your interest in Verdant! We're excited that you're considering \njoining our team. We've received your application for Senior \nFrontend Engineer - StreamLine Experience, and we're looking forward to \nlearning more about you.\nBest,\nTeam Verdant",
+      "expect": {
+        "company": "Verdant",
+        "role": "Senior Frontend Engineer - StreamLine Experience",
+        "status": "Applied"
+      }
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+# Job tracker setup
+
+Why it's built this way (code vs LLM, privacy, testing): see [DESIGN.md](DESIGN.md).
+
+The tracker is the **Applications** tab of a Google Sheet named **Job Applications** (its link is in `/apply`'s
+`SKILL.md` and the review task, which live outside this folder).
+
+- `/apply` adds a row through Claude's Google Sheets connector once you say you've submitted.
+- The Apps Script below updates statuses from job emails hourly on weekdays; after each email sync it checks a small batch of Posting Links (6 per run, at most 2 per job site, each link once a day) and marks taken-down jobs "Posting removed". If the Sheet has a **Posting Check** column (column M; type the header yourself on an existing Sheet), each check writes its time and result there: `live`, `removed`, or `unknown` (the site blocked the check or gave no clear answer; it is retried the next day). LinkedIn links read "not checked", since LinkedIn is never fetched. The column only shows results; clearing or editing it doesn't change which links are checked. There is no web app and no public URL.
+
+## 1. Install the script
+1. Open the Sheet → **Extensions → Apps Script**.
+2. Replace everything in `Code` with all of `Code.gs`. Save.
+3. Pick **setup** in the function dropdown → **Run** (approve permissions if asked).
+4. If an old web-app deployment exists: **Deploy → Manage deployments → Archive** it.
+
+### Updating the script (clasp)
+After the first install, changes go up with [clasp](https://github.com/google/clasp), Google's command line for Apps
+Script, instead of pasting. `.clasp.json` points at the project; `.claspignore` limits uploads to `Code.gs` and
+`appsscript.json` (the project's settings), so tests, eval files and `node_modules` never leave this folder.
+
+1. `npm test` passes.
+2. Check nobody changed the script in the editor since the last push: copy `.clasp.json` to an empty folder, run
+   `clasp pull` there and compare its `Code.gs` with this one.
+3. From this folder: `clasp push --force`. Without `--force`, clasp silently skips the push whenever
+   `appsscript.json` changed, because it waits for a yes that never comes.
+4. Pull again to confirm the live code matches.
+
+`clasp status` lists what a push would send. One-time setup: `npm install -g @google/clasp`, `clasp login` (allow only
+**Create and update Google Apps Script projects**), and turn on **Google Apps Script API** at
+script.google.com/home/usersettings. `.clasp.json` isn't committed (it holds your project's ID): copy `.clasp.example.json` to `.clasp.json`
+and replace `YOUR_SCRIPT_ID` with the ID from the Apps Script editor's **Project Settings**.
+
+## 2. Gmail filter (labels job mail as "Jobs")
+Gmail → search bar → **Show search options** → paste into **Has the words**:
+
+```
+from:(workablemail.com OR workable.com OR greenhouse.io OR greenhouse-mail.io OR lever.co OR ashbyhq.com OR myworkday.com OR icims.com OR smartrecruiters.com OR jobvite.com OR bamboohr.com OR breezy.hr OR recruitee.com OR rippling.com OR jazzhr.com OR applytojob.com OR paylocity.com OR paycomonline.net OR dover.com OR wellfound.com) OR subject:("your application" OR "thank you for applying" OR "thanks for applying" OR "application received" OR "application for")
+```
+
+**Create filter → Apply the label: Jobs**, tick **Also apply filter to matching conversations**.
+If a company's mail is missed, add the label by hand; the next run picks it up.
+
+## How statuses work
+| Status | Set by |
+|---|---|
+| Applied | /apply, after you submit |
+| Interview? | an email asking to schedule a call or interview |
+| Rejected | an "unfortunately / not moving forward" email |
+| Needs review | a Jobs email it couldn't classify |
+| Posting removed | the daily posting check, when the job's link is gone (only Applied rows are checked), or when you set the Posting Link to NA on an Applied row |
+
+Mail from a company not in the sheet gets a new row with whatever status the email shows. The company comes from the sender name; when the sender is just an address or a job site ("no-reply@us.greenhouse-mail.io"), it comes from the email text instead ("Thank you for applying to Vector360!"). The Role is filled when the email names it ("…for the Junior AI and Workflow Engineer role"), otherwise left blank. Check these rows: the guess can be wrong.
+Reminders about an application you didn't finish ("your application is incomplete"), notices that you've only
+started one ("Thanks for starting your application") and account emails (sign-in
+links, email verification, password setup and resets) are ignored: no row, no review. A rejection or interview email always
+counts, and so does a confirmation that also asks you to verify your email.
+Volunteer mail is always ignored, even a rejection: anything from Volunteer Board (volunteerboard.org, where you find volunteer
+work) or HarborSTEM (from harborstem.org, or any email that names HarborSTEM). The lists are `IGNORED_SENDERS`
+(sender domains) and `IGNORED_ORGS` (organization names) in `Code.gs`.
+Deleted mail is still picked up for 30 days, until Gmail empties the Trash. Mail in Spam is ignored. When a job is marked Rejected and its Posting Link is empty, the link is set to NA.
+
+Every status the script changes is written to the **Last Change** column (column J): when, and what did it, e.g.
+`12/3/2026 2:04 PM → Posting removed: posting check (applytojob.com): page said "no longer accepting"` or
+`12/3/2026 9:15 AM → Rejected: email 12/3/2026 9:02 AM from Skyline Systems Recruiting: "Your application…"`.
+The Status cell also gets a note (black corner triangle; hover to read) with the last 10 changes, newest first.
+A status change with no record was made by hand or by Claude. If the Last Change column is missing, only the note is written.
+
+**How the posting check decides.** Only a clear signal marks a job removed; anything uncertain (a timeout, a server
+error, a bot check, a blocked request) leaves the row alone and tries again the next day.
+- Greenhouse, Lever, SmartRecruiters, Ashby and Workday links are checked through each site's public job API.
+- Workday answers "permission denied" (403) for a taken-down job, not "not found", so a 403 only counts once a search of
+  the company's own Workday board can't find the job's ID either.
+- A company careers page with Greenhouse built in (a link with `?gh_jid=`) shows the same page whether or not the job
+  exists, so the script reads the Greenhouse board name from the page and asks Greenhouse instead.
+- Any other site: the page itself, which counts as removed on a 404, a redirect to a "not found" or "expired" page, or
+  wording like "no longer accepting applications".
+- LinkedIn links are never checked (its terms forbid it). Sites that show a normal-looking page after a job closes
+  aren't caught either: set those links to NA yourself.
+
+Statuses only move forward. Anything you type by hand (Offer, Withdrawn, Interviewing) is never overwritten.
+The sync runs hourly, Monday to Friday.
+To re-scan from scratch, delete the `LAST_SYNC` script property (Project Settings → Script properties) and run `syncEmails`.
+
+## Emails the script can't work out (Review Text, column K)
+When the script can't tell the company or role from an email, or can't classify it, it saves a trimmed copy in
+**Review Text**: subject, sender, date and the start of the body (at most 1,500 characters), with quoted replies,
+signatures, footers and links removed. Several such emails on one row are kept together, up to 6,000 characters.
+
+Before it's saved, personal details are replaced, since an LLM reads this text:
+- Your name, email and phone → `[me]`. These come from the script property **MY_INFO** (Project Settings →
+  Script properties → Add: `MY_INFO` = `First, Last, you@example.com, 555-123-4567`), never from the code, so they
+  stay out of the repo. Without it, your email and phone are still caught by the patterns below; your name isn't.
+- A recruiter's name (when they write as themselves) → `[name]`; the From line keeps only the sender's domain.
+- Any email address → `[email]`, phone number → `[phone]`, dollar amount → `[amount]`, any code with 5+ digits
+  (candidate IDs, requisition numbers, zip codes) → `[id]`.
+
+Company names, role titles and the wording that gives the status are kept. This is pattern-based: it catches the
+usual formats, not every possible one. The main protection is that little is sent: only emails the script
+couldn't work out, trimmed, and only to your own Claude account.
+
+The scheduled task **"Job tracker: review saved emails"** in the Claude desktop app (weekdays around 6:10 PM; it uses your
+Claude plan, no API credits) reads those cells through the Sheets connector and **only writes answers**: one small
+JSON answer per saved email (company, role, status, or "unclear") into **Review Answer** (column L). It never edits rows.
+It runs only while the app is open and the computer is on; a missed run happens at next launch. You can also start it
+any time with **Run now** in the app's Scheduled list. It never reads Gmail.
+
+At its next hourly run the script **checks each answer before applying it**:
+- the status must be Applied, Interview? or Rejected, and it only moves forward;
+- the company and role must appear in that email;
+- a real company name is never replaced, and a role is only filled if blank;
+- nothing is deleted, except a row the script itself created that duplicates another (merged into it);
+- at most 20 rows are handled per run.
+
+What passes is applied, with Last Change "Claude review (checked by script) …", and the cells are cleared. What fails
+stays in Review Text marked `UNCLEAR - please review: (reason)`, for you. An email that reads like instructions to an
+AI ("ignore your previous instructions…") changes no status and is marked UNCLEAR straight away, so the review task
+never sees it. See [DESIGN.md](DESIGN.md) section 5 for why.
+
+## How often it's wrong (Corrections tab)
+Each Company or Role the script fills gets a note on that cell (hover the corner triangle): what it wrote, where from
+(**email** = the script's patterns, **Claude review** = a checked review answer), whether the row was saved for review,
+and, on Company, the trimmed, redacted email it came from.
+
+**When you change one of those cells, that's counted as an error.** The **Corrections** tab (created at the first sync
+after installing) logs it: when, the company, the field, what the script wrote, what you changed it to, the source,
+whether the row had been saved for review, and the email. The cell's note is marked "Corrected by you", so changing it
+again doesn't count twice. The tab is created **hidden**, to keep it out of the way: open it with
+**View → Hidden sheets → Corrections** (or the ☰ list of sheets, bottom left). Only your edits count: Sheets never runs this for the script's writes or Claude's. Rows
+`/apply` added have no note and are never counted. Clearing a cell isn't counted either.
+
+The top of the tab shows, per source and field, how many values the script filled (rows still in the sheet), how many
+you corrected, and the rate. **"Corrected when not saved for review"** is the number to watch: a wrong value nothing
+flagged. It only counts what you notice, so the real rate is at least this; glancing over new rows now and then helps.
+
+**Use the log:** every few weeks, turn new corrections into made-up cases in `eval/emails.json` and
+`test/examples.test.js`, then fix `Code.gs` for them.
+
+## Tests
+`Code.gs` runs in Node with stand-ins for Gmail and the Sheet, so the email parsing can be tested without Google.
+From this folder: `npm install` once, then `npm test`.
+
+Everything the tests need is in this folder: no private files, nothing to regenerate. No real companies or names
+belong in it.
+
+- `test/examples.test.js`: real situations from the tracker, written with made-up names. **When a real email is parsed
+  wrong**, add a made-up version of it here (same wording, fake company and name) with what the row should say, fix
+  `Code.gs` until `npm test` passes, then deploy `Code.gs`.
+- `test/multirole.test.js`: several applications to one company; the email's role decides which row changes.
+- `test/postings.test.js`: the posting check: how each job site's reply becomes live, removed or unknown (the job
+  APIs, Workday's 403, Greenhouse built into a company page). Fetching is stubbed, so nothing goes online.
+- `test/review.test.js`: when emails are saved to Review Text, and how they're trimmed and redacted.
+- `test/redaction.test.js`: whose names are hidden in Review Text: yours, and a recruiter's even when their address
+  doesn't show it ("Name | Company", a name over a company mailbox, a name under "Regards,").
+- `test/answers.test.js`: the review task's answers, including hostile ones (prompt injection): what's refused, and a
+  property test that whatever the answers say, the rules hold.
+- `test/corrections.test.js`: the Corrections log: what counts as a correction (your first change to a script-filled
+  Company or Role) and what never does, including a property test over random edits.
+- `test/properties.test.js`: property tests ([fast-check](https://fast-check.dev)). Random companies, roles, senders and
+  wordings from real job sites, checked against rules that must always hold (right row, right company and role,
+  statuses never go backward). Company names come from a hand-made pool and from [Faker](https://fakerjs.dev)
+  ("Kerluke Inc", "Bauch, Lehner and Mueller", "Reilly - Kuvalis"). A failure prints the smallest failing example and a
+  seed: rerun it with `FC_SEED=<seed> npm test`. `FC_RUNS=2000 npm test` tries more cases.
+- Known limit: company names under 3 letters ("HP") are never matched, on purpose.
+
+## Accuracy (eval)
+Tests check rules that must always hold. The eval measures how often the parsing is *right*, on labeled emails
+written to look like real ones (`eval/emails.json`, made-up names). Run `npm run eval` (`-- --verbose` for every
+case, `-- --json` to save results). Each email ends up:
+
+- **correct**: company, role and status all right.
+- **flagged**: something's missing or wrong, but the email was saved to Review Text, so the review task fixes it.
+- **wrong**: something's wrong and nothing flagged it. This is the number that matters: keep it at 0.
+
+The eval doesn't fail the build. It's for decisions: whether a parsing change helped, and whether more of the
+parsing should move to an LLM. To compare another parser on the same emails, add a file in `eval/parsers/` with
+the same `parse(email)` shape as `regex.js` and run `npm run eval -- --parser=eval/parsers/<file>.js`.
+When a real email is parsed wrong, add a made-up version of it to `eval/emails.json` too.
+
+A local model can be scored the same way, through [Ollama](https://ollama.com) (`ollama pull qwen2.5:7b` first):
+- `npm run eval:hybrid`: the pipeline as it is, with the local model in place of the Claude review task.
+  `HYBRID_INPUT=full` gives it the whole email instead of the trimmed, redacted text.
+- `npm run eval:ollama`: the local model reads every email, with no patterns.
+`OLLAMA_MODEL` picks another model. Both run the model's answers through the script's own checks.
+
+## Committing (the privacy check)
+
+The skill's folder (`~/.claude/skills/apply`) is a git repository. Before each commit, `hooks/pre-commit` runs
+`hooks/check-private.js`, which stops the commit if the staged changes add anything private:
+
+- your name, email, phone, street or profile links, read from `profile.md`;
+- any term in `private-terms.txt`: every company in the tracker and the names their job links use, plus the
+  sheet and script IDs and anything you add by hand;
+- the private files themselves (`profile.md`, `private-terms.txt`, `tracker/.clasp.json`).
+
+Both lists are gitignored. `/apply` refreshes the tracker part of `private-terms.txt` each time it adds a row
+(`hooks/refresh-terms.js`), so companies the script added from emails are included too. Only added lines are
+checked, case is ignored, and only whole words match.
+
+- On a new computer, turn the check on once: `git config core.hooksPath hooks`.
+- A false alarm (a company name that's also an ordinary word): add `!word` to `private-terms.txt`.
+- It can't know a company that's in neither the tracker nor the list, so test cases still use made-up names.
+
+## Security
+- Claude never touches Gmail. Only this script does, inside your own Google account.
+- There is no web app, so nothing about the tracker is reachable from outside your account.
+- Google's permission screen says the script can read your mail; Apps Script can't ask for less. The code only
+  searches `label:Jobs` and reads those messages. It never sends, deletes or changes mail.
+- Don't give anyone edit access to the Sheet: editors can change the script.
+- To revoke: myaccount.google.com → Security → Third-party connections → remove the script.
+- clasp's sign-in is saved on your computer in `~/.clasprc.json`. With the one permission it was given, it can edit
+  your Apps Script projects, nothing in Gmail, Drive or the Sheet. To revoke: `clasp logout`, or remove "clasp" under
+  Third-party connections.

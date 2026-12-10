@@ -1,0 +1,10 @@
+# Personal details used by the apply skill
+profile.md
+
+node_modules/
+
+# Apps Script project ID (copy tracker/.clasp.example.json to tracker/.clasp.json)
+tracker/.clasp.json
+
+# Private terms for the pre-commit check (hooks/check-private.js)
+private-terms.txt
