@@ -35,7 +35,7 @@ and replace `YOUR_SCRIPT_ID` with the ID from the Apps Script editor's **Project
 Gmail → search bar → **Show search options** → paste into **Has the words**:
 
 ```
-from:(workablemail.com OR workable.com OR greenhouse.io OR greenhouse-mail.io OR lever.co OR ashbyhq.com OR myworkday.com OR icims.com OR smartrecruiters.com OR jobvite.com OR bamboohr.com OR breezy.hr OR recruitee.com OR rippling.com OR jazzhr.com OR applytojob.com OR paylocity.com OR paycomonline.net OR dover.com OR wellfound.com) OR subject:("your application" OR "thank you for applying" OR "thanks for applying" OR "application received" OR "application for")
+from:(workablemail.com OR workable.com OR greenhouse.io OR greenhouse-mail.io OR lever.co OR ashbyhq.com OR myworkday.com OR icims.com OR smartrecruiters.com OR jobvite.com OR bamboohr.com OR breezy.hr OR recruitee.com OR rippling.com OR jazzhr.com OR applytojob.com OR paylocity.com OR paycomonline.net OR adp.com OR dover.com OR wellfound.com) OR subject:("your application" OR "thank you for applying" OR "thanks for applying" OR "application received" OR "application for")
 ```
 
 **Create filter → Apply the label: Jobs**, tick **Also apply filter to matching conversations**.
