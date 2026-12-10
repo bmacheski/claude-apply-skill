@@ -140,17 +140,20 @@ being influenced by what it reads, so the design assumes it sometimes will be, a
 **The limit of all this.** The checks above cover what the review task *writes into Review Answer*. They can't cover
 what a hijacked run *does*: "only `get_values` and `update_values`, only on Review Answer cells" is a line in the
 task's prompt, and a prompt is exactly what an injection gets around. With write access to the Sheet, a hijacked run
-could edit any cell directly; with other connectors (Drive, a browser, a shell), it could reach much more. So the
-task's own settings have to do the enforcing:
-- **Give the task only the Google Sheets connector.** Turn every other connector off for it.
-- **Never run it with permissions bypassed.** In a mode that asks before tools, an unattended run that strays stops
-  at a prompt instead of acting.
+could edit any cell directly; with other connectors (Drive, a browser, a shell), it could reach much more. The
+app's task settings can't turn connectors off per task, only choose a permission mode: in **Manual**, an unattended
+run that strays stops at a prompt instead of acting; in **Auto**, a classifier decides, which helps but can be fooled.
 
-Then the worst a hijacked run can do is edit the Sheet, which version history can undo.
-
-**Revisit when** you want to close this fully: have `Code.gs` call the Claude API itself with the saved email and
-check the JSON it gets back. A model with no tools can only return text, and the code already checks that text. The
-cost is an API key in the script's properties and a small charge per email.
+**Decision: the script asks the Claude API itself (`reviewWithClaude`), with no tools.** When the script property
+`ANTHROPIC_API_KEY` is set, each hourly run sends the rows saved for review to the Messages API and writes the reply
+into Review Answer, where `applyReviewAnswers` checks it exactly as before. The request carries no tools, no MCP
+servers and nothing else to act with: a hijacked model can only return text, and that text can only become one small,
+checked change to its own row. Structured outputs hold the reply to the answer schema; the saved emails go in a
+`<saved_emails>` block the system prompt calls data. A refusal or unreadable reply marks the row UNCLEAR rather than
+retrying; a rate limit or server error waits for the next run; a refused key stops the run. At most 20 rows a run.
+With the key set, the scheduled task has nothing left to do and can be paused. Without it, nothing changes.
+**Proven by tests:** `test/claude.test.js` (fake API: what is sent, hostile replies refused, errors handled).
+Cost: API credits, a fraction of a cent per email on Haiku (`CLAUDE_MODEL`), a cent or two on the default Opus.
 
 **Proven by tests.** `test/answers.test.js` plays a model that's been hijacked: it sends disallowed statuses, made-up
 companies, formulas, extra fields and malformed JSON, and checks each one is refused. A property test sends thousands

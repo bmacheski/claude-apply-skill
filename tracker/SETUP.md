@@ -117,6 +117,18 @@ stays in Review Text marked `UNCLEAR - please review: (reason)`, for you. An ema
 AI ("ignore your previous instructions…") changes no status and is marked UNCLEAR straight away, so the review task
 never sees it. See [DESIGN.md](DESIGN.md) section 5 for why.
 
+### Optional: let the script ask the Claude API instead (no tools, safer)
+The review task runs with your connectors available, and only its prompt keeps it to the Sheet. Instead, the script can
+send the saved emails to the Claude API itself, with no tools at all, so a hijacked reply can only be text that the
+checks above refuse. It needs API credits (separate from a Claude plan): pennies a month on Haiku.
+1. In the Claude Console, add credits (and set a monthly spend limit), then create an API key.
+2. Apps Script editor → **Project Settings** → **Script properties** → add `ANTHROPIC_API_KEY` with the key.
+   Optional: `CLAUDE_MODEL` = `claude-haiku-5-5` (cheapest) or another model; the default is `claude-opus-5-5`.
+3. Pause the scheduled task in the Claude app: the script now answers saved emails within the same hourly run.
+
+Delete the property to go back to the scheduled task. Errors show in the script's Executions log; rows Claude can't
+answer are marked UNCLEAR for you.
+
 ## How often it's wrong (Corrections tab)
 Each Company or Role the script fills gets a note on that cell (hover the corner triangle): what it wrote, where from
 (**email** = the script's patterns, **Claude review** = a checked review answer), whether the row was saved for review,
@@ -154,6 +166,9 @@ belong in it.
   doesn't show it ("Name | Company", a name over a company mailbox, a name under "Regards,").
 - `test/answers.test.js`: the review task's answers, including hostile ones (prompt injection): what's refused, and a
   property test that whatever the answers say, the rules hold.
+- `test/claude.test.js`: the script asking the Claude API itself (fake API): no tools sent, hostile replies refused by the
+  same checks, refusals and errors handled.
+- `test/formulas.test.js`: email text never reaches the sheet as a formula.
 - `test/corrections.test.js`: the Corrections log: what counts as a correction (your first change to a script-filled
   Company or Role) and what never does, including a property test over random edits.
 - `test/properties.test.js`: property tests ([fast-check](https://fast-check.dev)). Random companies, roles, senders and
