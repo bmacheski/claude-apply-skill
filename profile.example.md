@@ -54,4 +54,4 @@ Optional. List only the answers you want filled in; anything left out is left fo
 ## Tracker
 - Google Sheet "Job Applications", ID `your-sheet-id`
 - URL: https://docs.google.com/spreadsheets/d/your-sheet-id/edit
-- Tab `Applications`, sheetId `your-tab-sheet-id` (the number after `gid=` in the tab's URL)
+- Tab `All Applications`, sheetId `your-tab-sheet-id` (the number after `gid=` in the tab's URL)
