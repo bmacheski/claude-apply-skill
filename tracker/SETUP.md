@@ -2,7 +2,7 @@
 
 Why it's built this way (code vs LLM, privacy, testing): see [DESIGN.md](DESIGN.md).
 
-The tracker is the **All Applications** tab of a Google Sheet named **Job Applications** (its IDs are in `profile.md`,
+The tracker is the **Applications** tab of a Google Sheet named **Job Applications** (its IDs are in `profile.md`,
 which is gitignored).
 
 - `/apply` adds a row through Claude's Google Sheets connector once it sees you've submitted (it watches the tab for

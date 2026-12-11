@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Rewrites the tracker block of private-terms.txt from the All Applications tab, so the pre-commit check knows
+// Rewrites the tracker block of private-terms.txt from the Applications tab, so the pre-commit check knows
 // every company you've applied to. Input on stdin: JSON rows [[company, postingLink, role], ...] (columns B, E
 // and C; role is optional). For each row it adds the company's name and its short forms ("The Halden Group" ->
 // "Halden Group", "Marlow Supply Company (MSC)" -> "Marlow Supply Company", "MSC"), the names the posting link
