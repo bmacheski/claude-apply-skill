@@ -120,6 +120,9 @@ being influenced by what it reads, so the design assumes it sometimes will be, a
     text, with no placeholders, addresses or formulas (a value starting with `=` could run as a formula).
   - **Grounded:** the company and role must actually appear in that email. A model talked into naming
     "Evil Corp" can't write it.
+  - **An employer, not a job site:** a company name that is really a job site, mail host or generic sender
+    ("Greenhouse", "greenhouse-mail", "no-reply") is refused, even though it appears in the email's From line.
+    Names under 3 letters are refused too, matching the sync's own rule.
   - **The same rules as the email sync**, in shared code (`advanceStatus`): forward-only statuses, hand-typed
     statuses final, real company names never replaced.
   - **One row:** an answer affects only the row its email is on (or, for "Which job?", the one application whose
@@ -225,6 +228,9 @@ its main number: wrong *and not flagged* should be 0.
 - **The review queue lives in a column.** A tab of its own, plus a history tab for every change, would make the audit
   trail easier to read. (Corrections, the part that measures errors, has its own tab; see 7.)
 - **Company names under 3 letters ("HP") are never matched,** on purpose, to avoid false matches.
+- **Only labeling caches the Company column.** Labeling reads it once per run, since it only adds Gmail labels.
+  Everything that updates a row reads the sheet fresh, because an edit of yours can re-sort it mid-run (`onEdit`)
+  and there's no lock. A short race remains between a read and its write; `LockService` would close it.
 - **Posting checks are polite on purpose:** 6 links per run, at most 2 per job site, each link once a day, with an
   honest user agent. Sites showing a bot challenge are left alone, never bypassed.
 - **The posting check only trusts clear signals,** so it misses some removed jobs: LinkedIn links (never fetched),
