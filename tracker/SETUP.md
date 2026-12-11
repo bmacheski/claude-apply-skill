@@ -52,6 +52,7 @@ If a company's mail is missed, add the label by hand; the next run picks it up.
 | Posting removed | the daily posting check, when the job's link is gone (only Applied rows are checked), or when you set the Posting Link to NA on an Applied row |
 
 Mail from a company not in the sheet gets a new row with whatever status the email shows. The company comes from the sender name; when the sender is just an address or a job site ("no-reply@us.greenhouse-mail.io"), it comes from the email text instead ("Thank you for applying to Vector360!"). The Role is filled when the email names it ("…for the Junior AI and Workflow Engineer role"), otherwise left blank. Check these rows: the guess can be wrong.
+When that email is an update (a rejection, an interview) rather than a confirmation, the application came earlier: Date Applied is taken from the earliest "thanks for applying" email with the Jobs label that names the company, up to 120 days before the update, and Last Change says which date it used. With no such email, Date Applied is the update's own date, and Last Change says that too. Only the Jobs label is searched and only the date is kept, so label old application mail if you want it found (a Gmail search, select all, **Label as → Jobs**; labeling old mail never adds rows). Rows stay in Date Applied order, oldest first: a Date Applied you type or fix moves its row into place.
 Reminders about an application you didn't finish ("your application is incomplete"), notices that you've only
 started one ("Thanks for starting your application") and account emails (sign-in
 links, email verification, password setup and resets) are ignored: no row, no review. A rejection or interview email always
@@ -170,6 +171,8 @@ belong in it.
   wrong**, add a made-up version of it here (fake company, people, job title and job IDs, and reword anything distinctive enough to search for; keep only the wording the parser depends on) with what the row should say, fix
   `Code.gs` until `npm test` passes, then deploy `Code.gs`.
 - `test/multirole.test.js`: several applications to one company; the email's role decides which row changes.
+- `test/applieddate.test.js`: a new row for a rejection or interview takes Date Applied from the application email
+  with the Jobs label, and a Date Applied you edit re-sorts the sheet.
 - `test/postings.test.js`: the posting check: how each job site's reply becomes live, removed or unknown (the job
   APIs, Workday's 403, Greenhouse built into a company page). Fetching is stubbed, so nothing goes online.
 - `test/review.test.js`: when emails are saved to Review Text, and how they're trimmed and redacted.
