@@ -878,7 +878,13 @@ function handleMessage(sheet, m) {
     var emailText = trimEmail(m);
     var newRow = [];
     for (var i = 0; i < sheet.getLastColumn(); i++) newRow.push('');
-    if (COL['Date Applied']) newRow[COL['Date Applied'] - 1] = dayOnly(m.getDate());
+    // An update (a rejection, an interview) about a job that isn't in the sheet: the application came earlier,
+    // so Date Applied comes from its confirmation email when there is one. Otherwise it's this email's date.
+    var applied = status !== 'Applied' && named ? appliedDateFor(named, m.getDate()) : null;
+    var dateNote = status === 'Applied' ? ''
+      : applied ? ', Date Applied from the application email of ' + Utilities.formatDate(applied, Session.getScriptTimeZone(), 'M/d/yyyy')
+      : ', Date Applied is this email\'s date: no application email found';
+    if (COL['Date Applied']) newRow[COL['Date Applied'] - 1] = dayOnly(applied || m.getDate());
     newRow[COL['Company'] - 1] = sender;
     if (role && COL['Role']) newRow[COL['Role'] - 1] = role;
     if (needsHelp && COL['Review Text']) newRow[COL['Review Text'] - 1] = saved(emailText);
@@ -890,17 +896,11 @@ function handleMessage(sheet, m) {
     var added = sheet.getLastRow();
     if (COL['Date Applied']) sheet.getRange(added, COL['Date Applied']).setNumberFormat(DATE_FORMAT);
     sheet.getRange(added, COL['Last Update']).setNumberFormat(UPDATE_FORMAT);
-    recordChange(sheet, added, status, emailWhy(m) + ' [new row' + (needsHelp && COL['Review Text'] ? ', saved for review' : '') + ']');
+    recordChange(sheet, added, status, emailWhy(m) + ' [new row' + (needsHelp && COL['Review Text'] ? ', saved for review' : '') + dateNote + ']');
     // So a later correction by you is counted, with the email it came from (notes move with their cells on sort).
     markFilled(sheet, added, 'Company', sender, 'email', needsHelp, emailText);
     markFilled(sheet, added, 'Role', role, 'email', needsHelp);
-    // Keep (sorting carries the note along with its cell) the sheet in Date Applied order (oldest first).
-    if (COL['Date Applied'] && added > 2) {
-      sheet.getRange(2, 1, added - 1, sheet.getLastColumn())
-        .sort({ column: COL['Date Applied'], ascending: true });
-    }
-    // Sorting moves the text but not row heights, so the whole table is kept one line tall.
-    keepRowsShort(sheet, 2, sheet.getLastRow() - 1);
+    sortByDate(sheet);
     return;
   }
 
@@ -948,6 +948,46 @@ var DATE_FORMAT = 'M/d/yyyy';
 var UPDATE_FORMAT = 'MM-dd-yyyy';
 function dayOnly(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 function setDate(range, d) { range.setValue(dayOnly(d)).setNumberFormat(UPDATE_FORMAT); }
+
+// Keeps the table in Date Applied order, oldest first. Notes move with their cells; row heights don't, so the
+// whole table is kept one line tall afterwards.
+function sortByDate(sheet) {
+  var last = sheet.getLastRow();
+  if (!COL['Date Applied'] || last < 3) return;
+  sheet.getRange(2, 1, last - 1, sheet.getLastColumn()).sort({ column: COL['Date Applied'], ascending: true });
+  keepRowsShort(sheet, 2, last - 1);
+}
+
+// When an update (a rejection, an interview) arrives for a company that isn't in the sheet, the application
+// itself came earlier: this returns the date of the earliest application confirmation for that company, or null.
+// It searches only mail with the Jobs label, like the sync, and only the LOOKBACK_DAYS before the update, so an
+// application to the same company in an earlier job search isn't picked. Only the date is used: nothing from
+// that email is saved or sent anywhere.
+var LOOKBACK_DAYS = 120;
+function appliedDateFor(company, before) {
+  var name = normalize(String(company || ''));
+  if (name.length < 3 || typeof GmailApp === 'undefined') return null;
+  // The name goes into the search as one quoted phrase; quotes and backslashes are dropped so it stays one.
+  var phrase = String(company).replace(/["\\]/g, ' ').replace(/\s+/g, ' ').trim();
+  var day = function (d) { return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
+  var from = new Date(before.getTime() - LOOKBACK_DAYS * 86400000);
+  var to = new Date(before.getTime() + 86400000);  // before: is exclusive and by day; times are checked below
+  var query = 'label:' + JOBS_LABEL + ' -in:spam "' + phrase + '" after:' + day(from) + ' before:' + day(to);
+  var best = null;
+  try {
+    GmailApp.search(query, 0, 20).forEach(function (t) {
+      t.getMessages().forEach(function (m) {
+        var d = m.getDate();
+        if (d >= before || d < from) return;
+        var text = (m.getSubject() + '\n' + m.getPlainBody().slice(0, 4000)).replace(/\s+/g, ' ');
+        if (!APPLIED.test(text) || REJECTED.test(text)) return;
+        if (!containsWord(normalize(m.getFrom() + ' ' + text), name)) return;
+        if (!best || d < best) best = d;
+      });
+    });
+  } catch (e) { Logger.log('appliedDateFor failed: ' + e); return null; }
+  return best;
+}
 
 // Every status change the script makes is recorded: the "Last Change" column (if the sheet has one)
 // shows when and why, and a note on the Status cell keeps the history, newest line first, up to NOTE_LINES.
@@ -1082,6 +1122,18 @@ function parseFilled(note) {
 function onEdit(e) {
   // Never let bookkeeping get in the way of typing.
   try { logCorrections(e.range); } catch (err) { Logger.log('logCorrections failed: ' + err); }
+  try { resortOnDateEdit(e.range); } catch (err) { Logger.log('resortOnDateEdit failed: ' + err); }
+}
+
+// A Date Applied you type or fix moves its row into place, as if the script had added it.
+function resortOnDateEdit(range) {
+  var sheet = range.getSheet();
+  if (sheet.getName() !== SHEET_NAME) return;
+  loadColumns(sheet);
+  var col = COL['Date Applied'];
+  var left = range.getColumn(), right = left + range.getNumColumns() - 1;
+  if (!col || col < left || col > right || range.getRow() + range.getNumRows() - 1 < 2) return;
+  sortByDate(sheet);
 }
 
 function logCorrections(range) {

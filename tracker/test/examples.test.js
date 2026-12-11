@@ -1,6 +1,6 @@
 // Example tests: real situations from the tracker, written with made-up names. When a real email gets parsed
-// wrong, add a made-up version of it here (same wording, fake company and name) with what the row should say,
-// then fix Code.gs until npm test passes. Never put real companies or names in this repo.
+// wrong, add a made-up version of it here (fake company, people, job title and job IDs; reword anything distinctive)
+// with what the row should say, then fix Code.gs until npm test passes. Never put real companies or names in this repo.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { sync } = require('./harness');
