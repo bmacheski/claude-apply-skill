@@ -69,6 +69,7 @@ something looks wrong: [tracker/SETUP.md](tracker/SETUP.md#security).
 
 ## Privacy
 
-Your profile, the Apps Script project ID and the private-terms list are gitignored. `hooks/pre-commit` blocks any commit
-that adds your personal details or the name of a company you've applied to; turn it on once per clone with
-`git config core.hooksPath hooks`. All companies, people and links in the tests and eval are made up.
+Your profile, the Apps Script project ID and the private-terms list are gitignored. `hooks/pre-commit` and
+`hooks/commit-msg` block any commit that adds your personal details, the name of a company you've applied to or a
+long job title from your tracker; turn them on once per clone with `git config core.hooksPath hooks`. All companies,
+people, job titles and links in the tests and eval are made up.

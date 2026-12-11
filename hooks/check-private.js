@@ -51,7 +51,27 @@ function loadTerms() {
   return terms.filter((t) => !allowed.has(t.text.toLowerCase()));
 }
 
+// With a file argument (hooks/commit-msg passes the message file), checks the commit message instead.
+function checkMessage(file) {
+  const terms = loadTerms();
+  const problems = [];
+  fs.readFileSync(file, 'utf8').split(/\r?\n/).forEach((text, i) => {
+    if (text.startsWith('#')) return;
+    const line = norm(text), digits = text.replace(/\D/g, '');
+    for (const t of terms) {
+      if (t.digits ? digits.includes(t.digits) : t.re.test(line)) problems.push(`commit message line ${i + 1}: ${t.label} "${t.text}"`);
+    }
+  });
+  if (problems.length) {
+    console.error('\nCommit stopped: private information in the commit message.\n');
+    problems.forEach((p) => console.error('  ' + p));
+    console.error('\nReword the message. A false alarm: add "!term" to private-terms.txt.\n');
+    process.exit(1);
+  }
+}
+
 function main() {
+  if (process.argv[2]) return checkMessage(process.argv[2]);
   const problems = [];
   const staged = git('diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z').split('\0').filter(Boolean);
   staged.filter((f) => PRIVATE_FILES.includes(f)).forEach((f) => problems.push(`${f}: private file, never commit it (git rm --cached ${f})`));

@@ -167,7 +167,7 @@ Everything the tests need is in this folder: no private files, nothing to regene
 belong in it.
 
 - `test/examples.test.js`: real situations from the tracker, written with made-up names. **When a real email is parsed
-  wrong**, add a made-up version of it here (same wording, fake company and name) with what the row should say, fix
+  wrong**, add a made-up version of it here (fake company, people, job title and job IDs, and reword anything distinctive enough to search for; keep only the wording the parser depends on) with what the row should say, fix
   `Code.gs` until `npm test` passes, then deploy `Code.gs`.
 - `test/multirole.test.js`: several applications to one company; the email's role decides which row changes.
 - `test/postings.test.js`: the posting check: how each job site's reply becomes live, removed or unknown (the job
@@ -214,10 +214,12 @@ A local model can be scored the same way, through [Ollama](https://ollama.com) (
 ## Committing (the privacy check)
 
 The skill's folder (`~/.claude/skills/apply`) is a git repository. Before each commit, `hooks/pre-commit` runs
-`hooks/check-private.js`, which stops the commit if the staged changes add anything private:
+`hooks/check-private.js`, which stops the commit if the staged changes add anything private, and
+`hooks/commit-msg` runs the same check on the commit message:
 
 - your name, email, phone, street or profile links, read from `profile.md`;
-- any term in `private-terms.txt`: every company in the tracker and the names their job links use, plus the
+- any term in `private-terms.txt`: every company in the tracker, the names their job links use and any job title
+  of 25 characters or more (a long title can point back to the company on its own), plus the
   sheet and script IDs and anything you add by hand;
 - the private files themselves (`profile.md`, `private-terms.txt`, `tracker/.clasp.json`).
 
@@ -228,6 +230,8 @@ checked, case is ignored, and only whole words match.
 - On a new computer, turn the check on once: `git config core.hooksPath hooks`.
 - A false alarm (a company name that's also an ordinary word): add `!word` to `private-terms.txt`.
 - It can't know a company that's in neither the tracker nor the list, so test cases still use made-up names.
+- It can't see a short job title, a recruiter's name or a distinctive sentence from a real email either. When you turn
+  a real email into a test, change those too.
 
 ## Security
 - Claude never touches Gmail. Only this script does, inside your own Google account.

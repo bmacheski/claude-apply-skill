@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs hooks/check-private.js on the commit message (enabled with: git config core.hooksPath hooks).
+exec node "$(git rev-parse --show-toplevel)/hooks/check-private.js" "$1"

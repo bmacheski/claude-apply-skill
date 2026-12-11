@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Rewrites the tracker block of private-terms.txt from the Applications tab, so the pre-commit check knows
-// every company you've applied to. Input on stdin: JSON rows [[company, postingLink], ...] (columns B and E).
-// For each row it adds the company's name and its short forms ("The Halden Group" -> "Halden Group",
-// "Marlow Supply Company (MSC)" -> "Marlow Supply Company", "MSC"), plus the names the posting link uses
-// ("quorvant" from quorvant.wd5.myworkdayjobs.com, "brackenridge" from job-boards.greenhouse.io/brackenridge).
+// every company you've applied to. Input on stdin: JSON rows [[company, postingLink, role], ...] (columns B, E
+// and C; role is optional). For each row it adds the company's name and its short forms ("The Halden Group" ->
+// "Halden Group", "Marlow Supply Company (MSC)" -> "Marlow Supply Company", "MSC"), the names the posting link
+// uses ("quorvant" from quorvant.wd5.myworkdayjobs.com, "brackenridge" from job-boards.greenhouse.io/brackenridge),
+// and the job title when it's distinctive enough to point back to the company (see roleTerms).
 // Lines you add above the block are kept.
 const fs = require('fs');
 const path = require('path');
@@ -61,11 +62,22 @@ function linkTokens(link) {
   return [...out];
 }
 
+// A job title is added when it's long enough to be specific ("Senior Billing Integrations Analyst"), with and
+// without a trailing "(Remote)"-style note. Short, common ones ("Software Engineer II") would only cause false
+// alarms and say little on their own.
+const ROLE_MIN = 25;
+function roleTerms(role) {
+  role = String(role || '').replace(/\s+/g, ' ').trim();
+  const out = new Set();
+  [role, role.replace(/\s*\([^)]*\)\s*$/, '')].forEach((r) => { if (r.length >= ROLE_MIN) out.add(r); });
+  return [...out];
+}
+
 function main() {
   const rows = JSON.parse(fs.readFileSync(0, 'utf8') || '[]');
   const terms = new Map();  // lowercase -> as written (matching ignores case, so one of each is enough)
   const add = (t) => { if (!terms.has(t.toLowerCase())) terms.set(t.toLowerCase(), t); };
-  rows.forEach((r) => { nameVariants(r[0]).forEach(add); linkTokens(r[1]).forEach(add); });
+  rows.forEach((r) => { nameVariants(r[0]).forEach(add); linkTokens(r[1]).forEach(add); roleTerms(r[2]).forEach(add); });
   const old = fs.existsSync(FILE) ? fs.readFileSync(FILE, 'utf8').replace(/\r\n/g, '\n') : HEADER.join('\n') + '\n';
   const mine = old.includes(MARK) ? old.slice(0, old.indexOf(MARK)) : old;
   const sorted = [...terms.values()].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
@@ -74,4 +86,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { nameVariants, linkTokens };
+module.exports = { nameVariants, linkTokens, roleTerms };
