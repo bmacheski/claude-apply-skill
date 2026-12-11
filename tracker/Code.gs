@@ -22,7 +22,7 @@
  * After that, changes go up with clasp (see SETUP.md, "Updating the script").
  */
 
-var SHEET_NAME = 'All Applications';
+var SHEET_NAME = 'Applications';
 var JOBS_LABEL = 'Jobs';
 var HEADERS = ['Date Applied', 'Company', 'Role', 'Status', 'Posting Link', 'Location', 'Expected Salary', 'Posted Salary', 'Last Update', 'Last Change', 'Review Text', 'Review Answer', 'Posting Check'];
 // Column numbers are read from the sheet's header row, so columns can be moved or added freely.
