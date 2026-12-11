@@ -4,8 +4,9 @@
  * The tracker is the "Applications" tab of the "Job Applications" Sheet.
  * /apply adds rows through Claude's Google Sheets connector.
  *
- * syncEmails() runs hourly on weekdays, reads ONLY mail with the Gmail label "Jobs",
- * and updates each application's Status. It never sends, deletes, or labels mail.
+ * syncEmails() runs hourly on weekdays. It first adds the Gmail label "Jobs" to new inbox mail that names a
+ * company already in the sheet (labelTrackedMail), then reads ONLY mail with that label and updates each
+ * application's Status. Adding that label is the only change it makes to mail; it never sends or deletes any.
  *
  * checkPostings() runs at the end of each syncEmails() run, so rejections from email are recorded
  * first and those rows are skipped. Each run checks a small batch of Posting Links (each link at most
@@ -128,9 +129,17 @@ function syncEmails() {
   var started = Math.floor(Date.now() / 1000);
 
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  loadColumns(sheet);
+  // First label new inbox mail from companies already in the sheet, so job mail the Gmail filter missed counts.
+  var labeled = [];
+  try { labeled = labelTrackedMail(sheet, since); } catch (e) { Logger.log('labelTrackedMail failed: ' + e); }
   // in:anywhere includes Trash, so job mail you delete before the sync still counts.
   // Spam is skipped: real application mail rarely lands there, and scams and cold outreach do.
   var threads = GmailApp.search('in:anywhere -in:spam label:' + JOBS_LABEL + ' after:' + since, 0, 100);
+  // Threads labeled a moment ago may not be in the search results yet; add them, once each.
+  var seen = {};
+  threads.forEach(function (t) { seen[t.getId()] = true; });
+  labeled.forEach(function (t) { if (!seen[t.getId()]) { seen[t.getId()] = true; threads.push(t); } });
   var messages = [];
   threads.forEach(function (t) {
     t.getMessages().forEach(function (m) {
@@ -138,7 +147,6 @@ function syncEmails() {
     });
   });
   messages.sort(function (a, b) { return a.getDate() - b.getDate(); });
-  loadColumns(sheet);
   // First apply the review task's checked answers, so a row it fixed is matched correctly below.
   try { applyReviewAnswers(sheet); } catch (e) { Logger.log('applyReviewAnswers failed: ' + e); }
   messages.forEach(function (m) { handleMessage(sheet, m); });
@@ -154,6 +162,42 @@ function syncEmails() {
   // After statuses are up to date from email, check a few posting links.
   // A failure here never affects the email sync.
   try { checkPostings(); } catch (e) { Logger.log('checkPostings failed: ' + e); }
+}
+
+// ---------- labeling mail from companies you applied to ----------
+// The Gmail filter guesses at job mail from sites and phrases, and each company words its mail differently.
+// The sheet already lists every company you applied to, so inbox mail that names one of them in its sender,
+// subject or "applying to …" text, and talks about an application, gets the Jobs label too. The only change this
+// makes to mail is adding that label. A company's newsletter can still slip through; the sync then saves it for
+// review rather than changing the row.
+var JOB_TALK = /\b(appl(ied|ying|ications?)|candida(te|tes|cy)|positions?|interview\w*|r[eé]sum[eé]s?|hiring|recruit\w*|assessment)\b/i;
+var LABEL_SCAN = 200;  // newest inbox threads read per run
+function labelTrackedMail(sheet, since) {
+  var label = GmailApp.getUserLabelByName(JOBS_LABEL);
+  if (!label) return [];
+  var threads = GmailApp.search('in:inbox -in:spam -label:' + JOBS_LABEL + ' -from:me after:' + since, 0, LABEL_SCAN);
+  var labeled = [];
+  threads.forEach(function (t) {
+    var hit = t.getMessages().some(function (m) {
+      return m.getDate().getTime() / 1000 >= since && namesTrackedCompany(sheet, m);
+    });
+    if (!hit) return;
+    t.addLabel(label);
+    labeled.push(t);
+  });
+  if (labeled.length) Logger.log('Labeled ' + labeled.length + ' thread(s) ' + JOBS_LABEL + ' by company name.');
+  return labeled;
+}
+// True when the email comes from or names a company in the sheet and talks about an application.
+// A company merely mentioned deep in the body (a news story, a receipt) doesn't count.
+function namesTrackedCompany(sheet, m) {
+  var subject = String(m.getSubject() || '');
+  var body = String(m.getPlainBody() || '').slice(0, 4000);
+  var text = subject + '\n' + body;
+  if (!JOB_TALK.test(text) || ignoredSender(m, text)) return false;
+  var named = namedCompany(m, subject, body);
+  if (named && matchCompany(sheet, normalize(named)).length) return true;
+  return matchCompany(sheet, normalize(m.getFrom() + ' ' + subject)).length > 0;
 }
 
 // Sender names that are an address, a no-reply box or a job site (applicant tracking system), not the company.

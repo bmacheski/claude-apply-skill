@@ -36,11 +36,17 @@ and replace `YOUR_SCRIPT_ID` with the ID from the Apps Script editor's **Project
 Gmail → search bar → **Show search options** → paste into **Has the words**:
 
 ```
-from:(workablemail.com OR workable.com OR greenhouse.io OR greenhouse-mail.io OR lever.co OR ashbyhq.com OR myworkday.com OR icims.com OR smartrecruiters.com OR jobvite.com OR bamboohr.com OR breezy.hr OR recruitee.com OR rippling.com OR jazzhr.com OR applytojob.com OR paylocity.com OR paycomonline.net OR adp.com OR dover.com OR wellfound.com) OR subject:("your application" OR "thank you for applying" OR "thanks for applying" OR "application received" OR "application for")
+{"thank you for applying" "your application" "application received" "move forward" "moving forward" "interview" "candidacy" "received your resume" "interest in employment"} OR from:{greenhouse.io greenhouse-mail.io lever.co myworkday.com icims.com ashbyhq.com smartrecruiters.com jobvite.com adp.com workablemail.com workable.com bamboohr.com breezy.hr recruitee.com rippling.com jazzhr.com applytojob.com paylocity.com paycomonline.net dover.com wellfound.com}
 ```
 
 **Create filter → Apply the label: Jobs**, tick **Also apply filter to matching conversations**.
 If a company's mail is missed, add the label by hand; the next run picks it up.
+
+The filter is only a safety net for companies the sheet doesn't list yet. Each run, the script also labels new inbox
+mail that comes from or names a company already in the sheet, in the sender, the subject or "employment at …"
+text, and talks about an application (applied, candidate, position, interview, resume, hiring, recruiting,
+assessment). So a confirmation worded in a way the filter misses still counts. A company's mail that isn't about an
+application (a newsletter) is left alone; one that slips through is saved for review rather than changing the row.
 
 ## How statuses work
 | Status | Set by |
@@ -174,6 +180,7 @@ belong in it.
 - `test/multirole.test.js`: several applications to one company; the email's role decides which row changes.
 - `test/applieddate.test.js`: a new row for a rejection or interview takes Date Applied from the application email
   with the Jobs label, and a Date Applied you edit re-sorts the sheet.
+- `test/labeling.test.js`: which inbox mail gets the Jobs label because it names a company in the sheet.
 - `test/postings.test.js`: the posting check: how each job site's reply becomes live, removed or unknown (the job
   APIs, Workday's 403, Greenhouse built into a company page). Fetching is stubbed, so nothing goes online.
 - `test/review.test.js`: when emails are saved to Review Text, and how they're trimmed and redacted.
@@ -240,8 +247,9 @@ checked, case is ignored, and only whole words match.
 ## Security
 - Claude never touches Gmail. Only this script does, inside your own Google account.
 - There is no web app, so nothing about the tracker is reachable from outside your account.
-- Google's permission screen says the script can read your mail; Apps Script can't ask for less. The code only
-  searches `label:Jobs` and reads those messages. It never sends, deletes or changes mail.
+- Google's permission screen says the script can read your mail; Apps Script can't ask for less. The code reads
+  mail with `label:Jobs`, and new inbox mail to find the companies in your sheet. The only change it makes is adding
+  the Jobs label; it never sends or deletes mail.
 - Don't give anyone edit access to the Sheet: editors can change the script.
 - To revoke: myaccount.google.com → Security → Third-party connections → remove the script.
 - clasp's sign-in is saved on your computer in `~/.clasprc.json`. With the one permission it was given, it can edit
