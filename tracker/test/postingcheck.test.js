@@ -70,3 +70,10 @@ test('a row with only a Posted Salary still counts as added by /apply, not by th
   assert.equal(gs.scriptCreated(sheet, 2), true);
   assert.equal(gs.scriptCreated(sheet, 3), false);
 });
+
+test("a page with no job text shows can't tell and leaves the status alone", () => {
+  const { sheet } = run([row('https://a.com/1')], { 'https://a.com/1': 'unreadable' });
+  const [a] = sheet.rows();
+  assert.match(a['Posting Check'], /^.+ → can't tell \(page loads but shows no job text; retried tomorrow\)$/);
+  assert.equal(a.Status, 'Applied');
+});

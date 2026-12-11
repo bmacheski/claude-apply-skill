@@ -14,7 +14,7 @@
  * taken down. Only rows whose Status is "Applied" are checked.
  * A Posting Link of "NA" means you found the posting gone yourself: Applied rows become "Posting removed".
  * If the sheet has a "Posting Check" column, each check writes its time and result there
- * (live / removed / unknown), and LinkedIn links say they're never checked.
+ * (live / removed / unknown / can't tell), and LinkedIn links say they're never checked.
  *
  * onEdit() runs when you edit the sheet: changing a Company or Role the script filled is logged in the
  * Corrections tab, so you can see how often the script gets them wrong.
@@ -1308,7 +1308,10 @@ function updateCorrectionSummary(sheet, out) {
 
 // ---------- posting checks ----------
 
-var REMOVED_TEXT = /no longer (available|accepting|open|active)|job (posting )?(is )?not found|position (has been|is) (filled|closed)|posting (has been |is )?(closed|removed|expired)|this job (has )?(expired|closed)|job you are looking for/i;
+var REMOVED_TEXT = /no longer (available|accepting|open|active)|job (posting )?(is )?not found|position (has been|is) (filled|closed)|posting (has been |is )?(closed|removed|expired)|this job (has )?(expired|closed)|job you are (looking for|trying to)/i;
+// Wording only a job description has. A page whose visible text has none of it is a shell that
+// loads the job with JavaScript, so it can't say whether the job is still up.
+var JOB_TEXT = /responsibilit|qualifications|requirements|what you.ll (do|bring)|about (the|this) (role|job|position)|duties|job description|skills/i;
 
 // Links checked per run, and at most this many per job site per run (all Workday
 // tenants count as one site, all Greenhouse boards as one, and so on).
@@ -1371,7 +1374,8 @@ function checkPostings() {
 var CHECK_WORDS = {
   live: 'live',
   removed: 'removed',
-  unknown: 'unknown (blocked or no clear answer; retried tomorrow)'
+  unknown: 'unknown (blocked or no clear answer; retried tomorrow)',
+  unreadable: "can't tell (page loads but shows no job text; retried tomorrow)"
 };
 var LINKEDIN_CHECK = 'not checked (LinkedIn is never fetched)';
 function showCheck(sheet, row, text) {
@@ -1396,15 +1400,31 @@ function siteOf(url) {
 var PAUSE_MS = 1500;
 // Sent with every request so sites can see what this is. No browser disguise.
 var USER_AGENT = 'job-tracker-posting-check (personal Google Apps Script; one request per saved job per day)';
-// Pages that are a bot check rather than the job itself. Seeing one means 'unknown', never 'removed'.
+// A redirect to a bot check rather than the job itself. Seeing one means 'unknown', never 'removed'.
 var CHALLENGE = /just a moment\.\.\.|cf-chl|challenge-platform|attention required|captcha|verify you are (a )?human|access denied|are you a robot|px-captcha|unusual traffic/i;
+// What a bot-check page says to the reader. Tested on the page's visible text only: real job
+// pages carry reCAPTCHA on their apply form and a CDN's background bot-check script in their HTML,
+// and matching those marked every such job 'unknown' every day. "captcha" alone isn't enough,
+// because forms often show "protected by reCAPTCHA".
+var CHALLENGE_TEXT = /just a moment\.\.\.|attention required|checking (if the site connection is secure|your browser)|(verify|confirm) (that )?you are (a )?human|are you a robot|unusual traffic|access denied|enable javascript and cookies to continue|press (&|and) hold/i;
+
+// The words a reader sees: no scripts, styles, comments or tags.
+function visibleText(html) {
+  return html.replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+    .replace(/<(script|style|template)\b[\s\S]*$/i, ' ')  // one cut off by the 300 KB read limit
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ');
+}
 
 // Why postingState last answered 'removed', for the Status cell note.
 var removedWhy = '';
 function removed(why) { removedWhy = why; return 'removed'; }
 
-// Returns 'removed', 'live' or 'unknown'. Only a clear signal counts as removed;
-// timeouts, server errors, blocks and bot checks are 'unknown' and change nothing.
+// Returns 'removed', 'live', 'unknown' or 'unreadable'. Only a clear signal counts as removed;
+// timeouts, server errors, blocks and bot checks are 'unknown', a page with no job text on it
+// is 'unreadable', and neither changes anything.
 function postingState(url) {
   var path = url.replace(/[?#].*$/, '');
   var m;
@@ -1478,9 +1498,12 @@ function postingState(url) {
     }
     if (code !== 200) return 'unknown';  // 403, 429, 5xx: blocked or busy
     var text = res.getContentText().slice(0, 300000);
-    if (CHALLENGE.test(text)) return 'unknown';
-    var hit = text.replace(/<[^>]+>/g, ' ').match(REMOVED_TEXT);
-    return hit ? removed('page said "' + hit[0] + '"') : 'live';
+    // Visible text only: sites keep "job not found" messages in their scripts for when they're needed.
+    var seen = visibleText(text);
+    if (CHALLENGE_TEXT.test(seen)) return 'unknown';
+    var hit = seen.match(REMOVED_TEXT);
+    if (hit) return removed('page said "' + hit[0] + '"');
+    return JOB_TEXT.test(seen) ? 'live' : 'unreadable';
   }
   return 'unknown';
 }

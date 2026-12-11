@@ -81,7 +81,7 @@ test('Greenhouse embed: board name found with other query params and &amp;', () 
 });
 
 test('Greenhouse embed: no board name on the page falls back to reading the page', () => {
-  const { gs, urls } = withPageAndApi('<html>Careers</html>', 404, {});
+  const { gs, urls } = withPageAndApi('<html>Careers: Data Analyst. Responsibilities: reporting.</html>', 404, {});
   assert.equal(gs.postingState(GH_EMBED_LINK), 'live');
   assert.ok(urls.every((u) => !u.includes('boards-api')));
 });
