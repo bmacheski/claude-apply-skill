@@ -7,7 +7,7 @@ which is gitignored).
 
 - `/apply` adds a row through Claude's Google Sheets connector once it sees you've submitted (it watches the tab for
   the confirmation page; you can also just tell it).
-- The Apps Script below updates statuses from job emails hourly on weekdays; after each email sync it checks a small batch of Posting Links (6 per run, at most 2 per job site, each link once a day) and marks taken-down jobs "Posting removed". If the Sheet has a **Posting Check** column (column M; type the header yourself on an existing Sheet), each check writes its time and result there: `live`, `removed`, or `unknown` (the site blocked the check or gave no clear answer; it is retried the next day). LinkedIn links read "not checked", since LinkedIn is never fetched. The column only shows results; clearing or editing it doesn't change which links are checked. There is no web app and no public URL.
+- The Apps Script below updates statuses from job emails hourly on weekdays; after each email sync it checks a small batch of Posting Links (6 per run, at most 2 per job site, each link once a day) and marks taken-down jobs "Posting removed". If the Sheet has a **Posting Check** column (column M; type the header yourself on an existing Sheet), each check writes its time and result there: `live`, `removed`, `unknown` (the site blocked the check or gave no clear answer), or `can't tell` (the page loads but shows no job text, as with apply-only forms and pages built by JavaScript); the last two are retried the next day. Only what the page shows a reader counts: the reCAPTCHA on an apply form, a CDN's background bot-check script and "job not found" messages kept in a page's scripts are ignored. LinkedIn links read "not checked", since LinkedIn is never fetched. The column only shows results; clearing or editing it doesn't change which links are checked. There is no web app and no public URL.
 
 ## 1. Install the script
 1. Open the Sheet → **Extensions → Apps Script**.
@@ -191,6 +191,9 @@ belong in it.
 - `test/claude.test.js`: the script asking the Claude API itself (fake API): no tools sent, hostile replies refused by the
   same checks, refusals and errors handled.
 - `test/formulas.test.js`: email text never reaches the sheet as a formula.
+- `test/pagecheck.test.js`: the posting check on a plain careers page: a reCAPTCHA or CDN bot-check script is not a bot
+  check, "job not found" wording kept in scripts is not a removal, a real block page is still unknown, and a page with
+  no job text is "can't tell".
 - `test/postingcheck.test.js`: what the Posting Check column shows after each check (time and result), with
   fetching stubbed.
 - `test/corrections.test.js`: the Corrections log: what counts as a correction (your first change to a script-filled
