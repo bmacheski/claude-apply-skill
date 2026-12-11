@@ -38,11 +38,13 @@ function loadColumns(sheet) {
 }
 
 // Higher rank wins; a status is never downgraded. Anything you type by hand
-// that isn't listed here (Offer, Withdrawn, Interviewing, ...) is treated as final.
+// that isn't listed here (Offer, Withdrawn, ...) is treated as final.
+// "Interviewing" (set by hand for now) sits above Interview?, so another interview email leaves it alone, and below
+// Rejected, so a rejection after the interviews is still recorded.
 // "Needs review" sits below Applied: it means "not known yet", so a review answer or a later email saying
 // Applied replaces it (when they were equal, an accepted "Applied" answer left the row at Needs review).
 // "Posting removed" sits between Applied and Interview?, so a later interview or rejection email still wins.
-var RANK = { 'Needs review': 0.5, 'Applied': 1, 'Posting removed': 1.5, 'Interview?': 2, 'Rejected': 3 };
+var RANK = { 'Needs review': 0.5, 'Applied': 1, 'Posting removed': 1.5, 'Interview?': 2, 'Interviewing': 2.5, 'Rejected': 3 };
 
 var REJECTED = /unfortunately|not (be )?moving forward|move forward with other|decided to (pursue|proceed|move forward) with (other|another)|not (been )?selected|no longer (being )?considered|position has been filled|will not be proceeding|not to proceed|regret to inform|(move|moving|go|going) (forward )?in a different direction|did not see a match|(is|was) not a (match|fit)|not (be )?a fit for|other candidates whose|decided not to move forward|will not be moving|pursue other candidates|won['’]?t be (advancing|moving forward|proceeding)|not (be )?advancing|(decided|chosen|elected) to (go|move ahead|proceed) with (another|other|a different)/i;
 var INTERVIEW = /schedule (an? |a time|time)|availability (for|to)|phone screen|set up (a|an) (call|interview)|invite you to (an? )?interview|next round|available for (an? )?(quick |brief |short )?(technical |phone |video |virtual )?(interview|call|chat|conversation)|times? (that )?works? for (an? )?(quick |brief |short )?(call|chat|interview|conversation)|next step[^.\n]{0,80}(assessment|challenge|exercise)|(please|like you to) (complete|take) (the|a|an|our|this) [\w -]{0,30}(assessment|challenge|exercise)/i;
