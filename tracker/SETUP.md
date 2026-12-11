@@ -47,6 +47,7 @@ If a company's mail is missed, add the label by hand; the next run picks it up.
 |---|---|
 | Applied | /apply, after you submit |
 | Interview? | an email asking to schedule a call or interview |
+| Interviewing | you, from the dropdown, once interviews are under way (not detected from email yet). Another interview email leaves it alone; a rejection still changes it to Rejected |
 | Rejected | an "unfortunately / not moving forward" email |
 | Needs review | a Jobs email it couldn't classify |
 | Posting removed | the daily posting check, when the job's link is gone (only Applied rows are checked), or when you set the Posting Link to NA on an Applied row |
