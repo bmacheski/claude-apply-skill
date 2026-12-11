@@ -32,7 +32,7 @@ function loadScript(props = {}) {
   return ctx;
 }
 
-// The spreadsheet that holds the tabs: the Applications tab plus any the script creates (Corrections).
+// The spreadsheet that holds the tabs: the All Applications tab plus any the script creates (Corrections).
 class FakeSpreadsheet {
   constructor() { this.tabs = {}; }
   getSheetByName(n) { return this.tabs[n] || null; }
@@ -40,9 +40,9 @@ class FakeSpreadsheet {
 }
 
 // Just enough of a Sheet: values, notes and number formats, 1-based like Apps Script.
-// The Applications tab by default; `headers: null` gives an empty tab whose rows can be any width.
+// The All Applications tab by default; `headers: null` gives an empty tab whose rows can be any width.
 class FakeSheet {
-  constructor(rows = [], { name = 'Applications', headers = HEADERS, parent } = {}) {
+  constructor(rows = [], { name = 'All Applications', headers = HEADERS, parent } = {}) {
     this.name = name;
     this.width = headers ? headers.length : 0;
     this.parent = parent || new FakeSpreadsheet();
