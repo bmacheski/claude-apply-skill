@@ -1,0 +1,41 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tracker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tracker
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tracker/package-lock.json
+
+      - run: npm ci
+
+      # Unit and property tests. A failing property test prints its seed: rerun it with FC_SEED=<seed> npm test.
+      - run: npm test
+
+      # Parser eval on the labeled emails: fail if any email is parsed wrong without being flagged for review.
+      - name: Eval (no unflagged wrong answers)
+        run: |
+          npm run --silent eval -- --json > eval.json
+          node -e '
+            const r = require("./eval.json");
+            console.log(`emails ${r.cases}: correct ${r.correct}, flagged ${r.flagged}, wrong ${r.wrong}`);
+            for (const x of r.results.filter((x) => x.outcome === "wrong")) console.log(`WRONG  ${x.id}`);
+            if (r.wrong > 0) process.exit(1);
+          '
