@@ -361,6 +361,20 @@ test('"interest in the position" does not become a role named "position"', () =>
 
 // The labeled emails in eval/emails.json: the parser may leave some for review, but never records a wrong
 // answer without flagging it (that would put something false in the sheet).
+test('"we have successfully received your application" is a confirmation: an Applied row stays as is, nothing saved', () => {
+  const { sheet } = sync([
+    ['12/10/2026', 'Corbel', 'Workflow & Insights Coordinator', 'Applied', 'https://example.com/job'],
+  ], [{
+    from: 'no-reply@myworkday.com',
+    subject: 'You have successfully applied for the Workflow & Insights Coordinator position at CORBEL MARINE US CORP.',
+    body: 'Dear Sam,\nWe have successfully received your application for the Workflow & Insights \nCoordinator position. Thank you for the time you have invested in the \napplication process.\nWe will review your application and get back to you as soon as possible.',
+  }]);
+  assert.equal(sheet.rows().length, 1, 'no new row');
+  const [row] = sheet.rows();
+  assert.equal(row.Status, 'Applied');
+  assert.equal(row['Review Text'] || '', '', 'not saved for review');
+});
+
 test('eval: no email is recorded wrong without being flagged', () => {
   const out = require('node:child_process').execFileSync(process.execPath, [require('node:path').join(__dirname, '..', 'eval', 'run.js')], { encoding: 'utf8' });
   const wrong = out.match(/^\s*wrong\s+(\d+)/m);

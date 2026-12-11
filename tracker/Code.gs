@@ -66,7 +66,8 @@ var IGNORED_ORGS = /\bharbor ?stem\b/i;
 function ignoredSender(m, text) {
   return IGNORED_SENDERS.test(senderAddress(m)) || IGNORED_ORGS.test(m.getFrom() + '\n' + text);
 }
-var APPLIED = /thank(s| you) for (applying|your application|submitting)|application (has been |was )?(received|submitted)|(we('ve| have)|we) received your application|thank(s| you) for your interest/i;
+// "successfully" may sit in the middle: "We have successfully received your application", "You have successfully applied".
+var APPLIED = /thank(s| you) for (applying|your application|submitting)|application (has been |was )?(successfully )?(received|submitted)|(we('ve| have)|we) (successfully )?received your application|(you('ve| have)) successfully (applied|submitted)|thank(s| you) for your interest/i;
 
 // ---------- setup ----------
 
