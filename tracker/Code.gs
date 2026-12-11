@@ -58,13 +58,33 @@ function ignored(text) {
   return INCOMPLETE.test(text) || (ACCOUNT_ONLY.test(text) && !APPLIED.test(text));
 }
 // Mail that is never about a job application: volunteer work, which the tracker doesn't follow.
-// IGNORED_SENDERS matches the sender's address domain, including subdomains (mail.volunteerboard.org): Volunteer Board is
-// where you find volunteer work. IGNORED_ORGS matches organizations you volunteer for by name, in the sender or
-// the email itself, since their mail can come through a hiring system's address rather than their own.
-var IGNORED_SENDERS = /@([a-z0-9-]+\.)*(volunteerboard|harborstem)\.org$/;
-var IGNORED_ORGS = /\bharbor ?stem\b/i;
+// Both lists are script properties (comma-separated), never this file, so the organizations stay out of the repo:
+//   IGNORED_DOMAINS  sender domains, subdomains included ("volunteer.example" also matches mail.volunteer.example)
+//   IGNORED_ORGS     organizations by name, in the sender or the email itself, since their mail can come through a
+//                    hiring system's address rather than their own. "HarborSTEM" also matches "Harbor STEM".
+function propertyList(name) {
+  var raw = '';
+  try { raw = PropertiesService.getScriptProperties().getProperty(name) || ''; } catch (e) { /* not set */ }
+  return raw.split(/[,\n]/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length >= 2; });
+}
+function ignoredDomain(address) {
+  var domain = String(address || '').toLowerCase().split('@')[1] || '';
+  return propertyList('IGNORED_DOMAINS').some(function (d) {
+    d = d.toLowerCase().replace(/^@/, '');
+    return domain === d || domain.slice(-(d.length + 1)) === '.' + d;
+  });
+}
+function ignoredOrg(text) {
+  return propertyList('IGNORED_ORGS').some(function (name) {
+    // Words may be run together or spaced: a space is optional between words and where lower case meets upper.
+    var pattern = name.split(/\s+/).map(function (word) {
+      return word.split(/(?<=[a-z])(?=[A-Z])/).map(escapeRe).join(' ?');
+    }).join(' ?');
+    return new RegExp('(^|[^A-Za-z0-9])' + pattern + '(?![A-Za-z0-9])', 'i').test(text);
+  });
+}
 function ignoredSender(m, text) {
-  return IGNORED_SENDERS.test(senderAddress(m)) || IGNORED_ORGS.test(m.getFrom() + '\n' + text);
+  return ignoredDomain(senderAddress(m)) || ignoredOrg(m.getFrom() + '\n' + text);
 }
 // "successfully" may sit in the middle: "We have successfully received your application", "You have successfully applied".
 var APPLIED = /thank(s| you) for (applying|your application|submitting)|application (has been |was )?(successfully )?(received|submitted)|(we('ve| have)|we) (successfully )?received your application|(you('ve| have)) successfully (applied|submitted)|thank(s| you) for your interest/i;

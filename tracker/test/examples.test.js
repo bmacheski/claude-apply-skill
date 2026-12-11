@@ -231,27 +231,37 @@ test('an ATS sender (ClearCompany) is not the company; the role loses its bold m
   assert.equal(row.Status, 'Applied');
 });
 
-test('mail from Volunteer Board (volunteer work) is ignored, whatever it says; look-alike domains are not', () => {
+// Volunteer organizations come from script properties, never Code.gs. All of these are made up.
+const VOLUNTEER = { IGNORED_DOMAINS: 'volunteerboard.example, harborstem.example', IGNORED_ORGS: 'HarborSTEM' };
+
+test('mail from an IGNORED_DOMAINS site (volunteer work) is ignored, whatever it says; look-alike domains are not', () => {
   const emails = [
-    { from: 'Volunteer Board <notifications@volunteerboard.org>', subject: 'Your application to Brightpath Youth', body: 'Thank you for applying to the Automation Volunteer opportunity at Brightpath Youth.' },
-    { from: 'Brightpath Youth via Volunteer Board <reply@mail.volunteerboard.org>', subject: 'An update', body: 'Unfortunately we will not be moving forward with your application.' },
+    { from: 'Volunteer Board <notifications@volunteerboard.example>', subject: 'Your application to Brightpath Youth', body: 'Thank you for applying to the Automation Volunteer opportunity at Brightpath Youth.' },
+    { from: 'Brightpath Youth via Volunteer Board <reply@mail.volunteerboard.example>', subject: 'An update', body: 'Unfortunately we will not be moving forward with your application.' },
   ];
-  const { sheet } = sync([['11/1/2026', 'Brightpath Youth', 'Automation Volunteer', 'Applied', 'https://x']], emails);
+  const { sheet } = sync([['11/1/2026', 'Brightpath Youth', 'Automation Volunteer', 'Applied', 'https://x']], emails, { ...VOLUNTEER });
   assert.equal(sheet.rows().length, 1);
   assert.equal(sheet.rows()[0].Status, 'Applied');
   assert.equal(sheet.rows()[0]['Review Text'], '');
-  const other = sync([], [{ from: 'Jobs <jobs@notvolunteerboard.org>', subject: 'Thank you for applying to Brightpath', body: 'Thanks for applying to Brightpath.' }]);
-  assert.equal(other.sheet.rows().length, 1, 'notvolunteerboard.org is not Volunteer Board');
+  const other = sync([], [{ from: 'Jobs <jobs@notvolunteerboard.example>', subject: 'Thank you for applying to Brightpath', body: 'Thanks for applying to Brightpath.' }], { ...VOLUNTEER });
+  assert.equal(other.sheet.rows().length, 1, 'notvolunteerboard.example is not volunteerboard.example');
 });
 
-test('mail about HarborSTEM (volunteer work) is ignored, from its own domain or a hiring system', () => {
+test('mail about an IGNORED_ORGS organization (volunteer work) is ignored, from its own domain or a hiring system', () => {
   const emails = [
     { from: 'HarborSTEM <no-reply@applytojob.com>', subject: 'Thank you for your application', body: 'Thank you very much for your recent application to the TECH005: Automation Stack Owner position at HarborSTEM. We will review your application and get back to you.' },
-    { from: 'Volunteer Team <team@harborstem.org>', subject: 'An update', body: 'Unfortunately we will not be moving forward with your application.' },
+    { from: 'Volunteer Team <team@harborstem.example>', subject: 'An update', body: 'Unfortunately we will not be moving forward with your application.' },
     { from: 'Hiring <no-reply@hire.example.com>', subject: 'Your application', body: 'Thanks for applying to the Automation Stack Owner role at Harbor STEM.' },
   ];
-  const { sheet } = sync([], emails);
+  const { sheet } = sync([], emails, { ...VOLUNTEER });
   assert.equal(sheet.rows().length, 0);
+});
+
+test('without IGNORED_DOMAINS and IGNORED_ORGS, nothing is ignored as volunteer work, and a name only matches whole', () => {
+  const email = { from: 'HarborSTEM <no-reply@applytojob.com>', subject: 'Thank you for your application', body: 'Thanks for applying to the Automation Stack Owner role at HarborSTEM.' };
+  assert.equal(sync([], [email]).sheet.rows().length, 1);
+  const longer = { from: 'Hiring <no-reply@applytojob.com>', subject: 'Thank you for your application', body: 'Thanks for applying to the Data Analyst role at HarborSTEMWorks.' };
+  assert.equal(sync([], [longer], { ...VOLUNTEER }).sheet.rows().length, 1, 'HarborSTEMWorks is not HarborSTEM');
 });
 
 // Found in the sheet on 12/9: a Workday email with no sender name gave the company "Update on your Larkspur Application".

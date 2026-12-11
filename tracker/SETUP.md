@@ -56,9 +56,10 @@ Reminders about an application you didn't finish ("your application is incomplet
 started one ("Thanks for starting your application") and account emails (sign-in
 links, email verification, password setup and resets) are ignored: no row, no review. A rejection or interview email always
 counts, and so does a confirmation that also asks you to verify your email.
-Volunteer mail is always ignored, even a rejection: anything from Volunteer Board (volunteerboard.org, where you find volunteer
-work) or HarborSTEM (from harborstem.org, or any email that names HarborSTEM). The lists are `IGNORED_SENDERS`
-(sender domains) and `IGNORED_ORGS` (organization names) in `Code.gs`.
+Volunteer mail is always ignored, even a rejection. Two optional script properties, comma-separated, say what counts:
+`IGNORED_DOMAINS` (sender domains, subdomains included, e.g. a volunteer job site) and `IGNORED_ORGS` (organizations
+you volunteer for, matched by name in the sender or the email, spaced or not: `HarborSTEM` also matches "Harbor STEM").
+They live in the script properties, not `Code.gs`, so the organizations stay out of the repo.
 Deleted mail is still picked up for 30 days, until Gmail empties the Trash. Mail in Spam is ignored. When a job is marked Rejected and its Posting Link is empty, the link is set to NA.
 
 Every status the script changes is written to the **Last Change** column (column J): when, and what did it, e.g.
