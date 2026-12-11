@@ -131,6 +131,8 @@ function syncEmails() {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
   loadColumns(sheet);
   // First label new inbox mail from companies already in the sheet, so job mail the Gmail filter missed counts.
+  // Only labeling caches the Company column (it writes no rows); everything below reads the sheet fresh, because
+  // your own edits can re-sort it mid-run (onEdit) and a stale row number would update the wrong application.
   var labeled = [];
   try { labeled = labelTrackedMail(sheet, since); } catch (e) { Logger.log('labelTrackedMail failed: ' + e); }
   // in:anywhere includes Trash, so job mail you delete before the sync still counts.
@@ -175,18 +177,25 @@ var LABEL_SCAN = 200;  // newest inbox threads read per run
 function labelTrackedMail(sheet, since) {
   var label = GmailApp.getUserLabelByName(JOBS_LABEL);
   if (!label) return [];
-  var threads = GmailApp.search('in:inbox -in:spam -label:' + JOBS_LABEL + ' -from:me after:' + since, 0, LABEL_SCAN);
-  var labeled = [];
-  threads.forEach(function (t) {
-    var hit = t.getMessages().some(function (m) {
-      return m.getDate().getTime() / 1000 >= since && namesTrackedCompany(sheet, m);
+  // Read the Company column once for the whole scan. Safe here: labeling only adds Gmail labels, never writes
+  // rows, and the cache is gone before any row is matched for an update.
+  companyCache = { sheet: null, names: null };
+  try {
+    var threads = GmailApp.search('in:inbox -in:spam -label:' + JOBS_LABEL + ' -from:me after:' + since, 0, LABEL_SCAN);
+    var labeled = [];
+    threads.forEach(function (t) {
+      var hit = t.getMessages().some(function (m) {
+        return m.getDate().getTime() / 1000 >= since && namesTrackedCompany(sheet, m);
+      });
+      if (!hit) return;
+      t.addLabel(label);
+      labeled.push(t);
     });
-    if (!hit) return;
-    t.addLabel(label);
-    labeled.push(t);
-  });
-  if (labeled.length) Logger.log('Labeled ' + labeled.length + ' thread(s) ' + JOBS_LABEL + ' by company name.');
-  return labeled;
+    if (labeled.length) Logger.log('Labeled ' + labeled.length + ' thread(s) ' + JOBS_LABEL + ' by company name.');
+    return labeled;
+  } finally {
+    companyCache = null;
+  }
 }
 // True when the email comes from or names a company in the sheet and talks about an application.
 // A company merely mentioned deep in the body (a news story, a receipt) doesn't count.
@@ -521,13 +530,14 @@ function reviewWithClaude(sheet) {
 // One request for one row's saved emails. Returns {answers} in the Review Answer format, or {why} with
 // retry: true (try next run), stop: true (no point trying more rows) or neither (give the row to the user).
 function askClaude(key, model, entries) {
+  var safeEntries = entries.map(function (e) { return String(e).replace(/<\/?saved_emails>/gi, ''); });
   var body = {
     model: model,
     max_tokens: 16000,
     system: CLAUDE_SYSTEM,
     output_config: { effort: 'low', format: { type: 'json_schema', schema: CLAUDE_SCHEMA } },
     messages: [{ role: 'user', content: 'There are ' + entries.length + ' saved email(s). Give exactly ' + entries.length +
-      ' answer(s).\n\n<saved_emails>\n' + entries.join(REVIEW_SEP) + '\n</saved_emails>' }]
+      ' answer(s).\n\n<saved_emails>\n' + safeEntries.join(REVIEW_SEP) + '\n</saved_emails>' }]
   };
   var headers = { 'x-api-key': key, 'anthropic-version': '2026-10-21' };
   // On a safety decline, let the API retry on a fallback model. Haiku has no server-side fallback.
@@ -568,6 +578,15 @@ function answerText(v) {
   return v.length > 80 || /[\n\[\]<>@]|^[=+\-@]/.test(v) ? null : v;
 }
 
+// Job-site and mail-host names that can appear in a From: domain (e.g. "(@us.greenhouse-mail.io)")
+// without being the employer. Whole-name matched so real words like "Clever" aren't blocked.
+var NOT_EMPLOYER = /^(?:no-?reply|do-?not-?reply|notifications?|greenhouse(?:-?mail)?|myworkday(?:jobs)?|workday|lever|ashby(?:hq)?|smartrecruiters|icims|jobvite|bamboohr|rippling|workable(?:mail)?|breezy|recruitee|jazzhr|applytojob|paylocity|paycom|dover|wellfound|clearco(?:mpany)?|hirebridge|ultipro|ukg|dayforce|isolved|appone|paycor|taleo|successfactors|teamtailor|pinpoint|comeet|personio|hireology|applicantpro|trinet|zoho ?recruit|freshteam|careerplug|workforcenow|adp|indeed|linkedin|ziprecruiter|glassdoor)$/i;
+function nonEmployerCompany(name) {
+  var s = String(name || '').trim();
+  var norm = normalize(s);
+  return NOT_EMPLOYER.test(norm) || NOT_EMPLOYER.test(s) || MAIL_HOSTS.test(norm) || DEPARTMENT_ONLY.test(s);
+}
+
 // '' when applied, 'merged' when this row was merged into another and deleted, otherwise why it wasn't applied.
 function applyAnswer(sheet, row, entry, a, canMerge) {
   if (a.unclear !== undefined) return 'the reviewer was unsure: ' + clip(answerText(a.unclear.replace(/\n/g, ' ').slice(0, 80)) || '', 80);
@@ -580,7 +599,7 @@ function applyAnswer(sheet, row, entry, a, canMerge) {
   var whichJob = entry.indexOf('Which job? ') === 0;
   var email = whichJob ? entry.slice(entry.indexOf('\n') + 1) : entry;
   var hay = normalize(email);
-  if (company && (normalize(company).length < 2 || !containsWord(hay, normalize(company)))) return 'company "' + company + '" isn\'t in the email';
+  if (company && (normalize(company).length < 3 || !containsWord(hay, normalize(company)))) return 'company "' + company + '" isn\'t in the email';
   if (role && (normalize(role).length < 2 || !containsWord(hay, normalize(role)))) return 'role "' + role + '" isn\'t in the email';
   var why = reviewWhy(email), date = entryDate(email);
   var cell = function (r, h) { return COL[h] ? String(sheet.getRange(r, COL[h]).getValue() || '').trim() : ''; };
@@ -588,9 +607,24 @@ function applyAnswer(sheet, row, entry, a, canMerge) {
   if (whichJob) {
     // One of this company's applications, chosen by its role; never more than one.
     if (!role || !status) return 'which job? needs a role and a status';
-    var rows = matchCompany(sheet, normalize(cell(row, 'Company'))).filter(function (r) {
-      return normalize(cell(r, 'Role')) === normalize(role);
+    var companyRows = matchCompany(sheet, normalize(cell(row, 'Company')));
+    var normRole = normalize(role);
+    var rows = companyRows.filter(function (r) {
+      return normalize(cell(r, 'Role')) === normRole;
     });
+    if (!rows.length && normRole.length >= 3) {
+      // Email may omit a parenthetical or team suffix that's on the sheet (e.g. "Software Engineer (Remote)").
+      var loose = companyRows.filter(function (r) {
+        var rowRole = normalize(cell(r, 'Role'));
+        return rowRole.length >= 3 && (containsWord(rowRole, normRole) || containsWord(normRole, rowRole));
+      });
+      var distinctRoles = [];
+      loose.forEach(function (r) {
+        var rr = normalize(cell(r, 'Role'));
+        if (distinctRoles.indexOf(rr) === -1) distinctRoles.push(rr);
+      });
+      if (distinctRoles.length === 1) rows = loose;
+    }
     if (!rows.length) return 'no application for "' + role + '" at this company';
     advanceStatus(sheet, rows[rows.length - 1], status, why, date);
     return '';
@@ -598,6 +632,9 @@ function applyAnswer(sheet, row, entry, a, canMerge) {
 
   var current = cell(row, 'Company');
   var placeholder = !current || current.indexOf('@') !== -1 || !usableSender(current);
+  if (company && placeholder && normalize(current) !== normalize(company) && nonEmployerCompany(company)) {
+    return 'company "' + company + '" is a job site or generic sender, not an employer';
+  }
   var name = placeholder ? company : current;
   // The email is about a different company than this row: the script saved it on the wrong row ("Brookhaven
   // Healthcare" matched "The Calloway Center (Brookhaven)"). Change nothing; you decide.
@@ -619,6 +656,7 @@ function applyAnswer(sheet, row, entry, a, canMerge) {
       advanceStatus(sheet, target, cell(row, 'Status'), why, date);  // what the script already learned
       if (status) advanceStatus(sheet, target, status, why, date);
       sheet.deleteRow(row);
+      invalidateCompanyCache();
       return 'merged';
     }
   }
@@ -626,6 +664,7 @@ function applyAnswer(sheet, row, entry, a, canMerge) {
   var filled = [];
   if (placeholder && company) {
     sheet.getRange(row, COL['Company']).setValue(company);
+    invalidateCompanyCache();
     markFilled(sheet, row, 'Company', company, 'Claude review', false, email);
     filled.push('company');
   }
@@ -947,6 +986,7 @@ function handleMessage(sheet, m) {
     markFilled(sheet, added, 'Company', sender, 'email', needsHelp, emailText);
     markFilled(sheet, added, 'Role', role, 'email', needsHelp);
     sortByDate(sheet);
+    invalidateCompanyCache();
     return;
   }
 
@@ -1065,10 +1105,20 @@ function emailWhy(m) {
 // [] when none does. Several rows means several applications to that company: pickRow() chooses by role.
 // A name with parentheses also matches on each part: "The Lakeside Center (Northfield)" matches
 // emails that mention "The Lakeside Center" or "Northfield".
-function matchCompany(sheet, haystack) {
+var companyCache = null;
+function invalidateCompanyCache() {
+  if (companyCache) companyCache = { sheet: null, names: null };
+}
+function companyNameRows(sheet) {
+  if (companyCache && companyCache.sheet === sheet) return companyCache.names;
   var last = sheet.getLastRow();
-  if (last < 2) return [];
-  var names = sheet.getRange(2, COL['Company'], last - 1, 1).getValues().map(function (n) { return companyNames(String(n[0])); });
+  var names = last < 2 ? [] : sheet.getRange(2, COL['Company'], last - 1, 1).getValues().map(function (n) { return companyNames(String(n[0])); });
+  if (companyCache) companyCache = { sheet: sheet, names: names };
+  return names;
+}
+function matchCompany(sheet, haystack) {
+  var names = companyNameRows(sheet);
+  if (!names.length) return [];
   var bestName = '';
   names.forEach(function (list) {
     list.forEach(function (name) {

@@ -220,3 +220,40 @@ test('an answer naming a different company than the row is refused (an email sav
     [[{ company: 'Brookhaven', status: 'Rejected' }]]);
   assert.equal(ok[0].Status, 'Rejected');
 });
+
+test('job-site, mail-host and 2-letter tokens from From: are refused as company; real names like "Clever" are allowed', () => {
+  const ghEmail = email('Update', 'Unfortunately we will not be moving forward.', '(@us.greenhouse-mail.io)');
+  for (const bad of ['Greenhouse', 'greenhouse-mail', 'us']) {
+    const [r] = review([{ 'Date Applied': '12/1/2026', Company: 'no-reply@us.greenhouse-mail.io', Status: 'Needs review', 'Review Text': ghEmail }],
+      [[{ company: bad, status: 'Rejected' }]]);
+    assert.equal(r.Company, 'no-reply@us.greenhouse-mail.io', bad);
+    assert.match(r['Review Text'], /^UNCLEAR/, bad);
+  }
+  const clever = email('Update', 'Clever is not moving forward.', '(@clever.example)');
+  const [ok] = review([{ 'Date Applied': '12/1/2026', Company: 'no-reply@us.greenhouse-mail.io', Status: 'Needs review', 'Review Text': clever }],
+    [[{ company: 'Clever', status: 'Rejected' }]]);
+  assert.equal(ok.Company, 'Clever');
+  assert.equal(ok.Status, 'Rejected');
+});
+
+test('"Which job?" matches a role on the sheet when the email omits a parenthetical like "(Remote)", unless ambiguous', () => {
+  const rows = [
+    { 'Date Applied': '11/1/2026', Company: 'Acme', Role: 'Data Analyst', Status: 'Applied', 'Posting Link': 'https://a' },
+    { 'Date Applied': '11/2/2026', Company: 'Acme', Role: 'Software Engineer (Remote)', Status: 'Applied', 'Posting Link': 'https://b' },
+  ];
+  const which = 'Which job? Acme has 2 applications: Data Analyst | Software Engineer (Remote)\n' +
+    email('Update', 'Thank you for applying for the Software Engineer role. Unfortunately we will not be moving forward.');
+  let out = review([rows[0], { ...rows[1], 'Review Text': which }], [undefined, [{ role: 'Software Engineer', status: 'Rejected' }]]);
+  assert.deepEqual(out.map((r) => r.Status), ['Applied', 'Rejected']);
+
+  // Ambiguous: two roles both contain "Software Engineer".
+  const ambig = [
+    { 'Date Applied': '11/1/2026', Company: 'Acme', Role: 'Frontend Software Engineer', Status: 'Applied', 'Posting Link': 'https://a' },
+    { 'Date Applied': '11/2/2026', Company: 'Acme', Role: 'Backend Software Engineer', Status: 'Applied', 'Posting Link': 'https://b' },
+  ];
+  const whichAmbig = 'Which job? Acme has 2 applications: Frontend Software Engineer | Backend Software Engineer\n' +
+    email('Update', 'Thank you for applying for the Software Engineer role. Unfortunately we will not be moving forward.');
+  out = review([ambig[0], { ...ambig[1], 'Review Text': whichAmbig }], [undefined, [{ role: 'Software Engineer', status: 'Rejected' }]]);
+  assert.deepEqual(out.map((r) => r.Status), ['Applied', 'Applied']);
+  assert.match(out[1]['Review Text'], /no application for "Software Engineer"/);
+});

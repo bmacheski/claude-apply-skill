@@ -100,3 +100,35 @@ test('without a Jobs label nothing is searched or labeled', () => {
   assert.deepEqual(labeled, []);
   assert.equal(gmail.queries.length, 0);
 });
+
+test('labelTrackedMail reads the Company column once even across many inbox emails', () => {
+  const gs = loadScript();
+  const emails = Array.from({ length: 15 }, (_, i) => resumeReceived(i === 0 ? 'Harborline' : `OtherCo${i}`));
+  gs.GmailApp = fakeGmail(emails);
+  const sheet = new FakeSheet([['12/2/2026', 'Harborline', 'Engineer', 'Applied', 'https://x']]);
+  gs.loadColumns(sheet);
+  let reads = 0;
+  const origGetRange = sheet.getRange.bind(sheet);
+  sheet.getRange = (...args) => { reads++; return origGetRange(...args); };
+  gs.labelTrackedMail(sheet, SINCE);
+  assert.equal(reads, 1);
+});
+
+test('the sync matches rows with no cached Company column: only labeling caches it, so an edit or re-sort mid-run is seen', () => {
+  const gs = loadScript();
+  gs.GmailApp = fakeGmail([resumeReceived('Harborline')]);
+  const sheet = new FakeSheet([['12/2/2026', 'Harborline', 'Engineer', 'Applied', 'https://x']]);
+  gs.SpreadsheetApp.getActiveSpreadsheet = () => ({ getSheetByName: () => sheet });
+
+  gs.Date = class extends Date { getDay() { return 3; } };  // a weekday, whatever day the tests run
+  const seen = [];
+  gs.applyReviewAnswers = () => seen.push(gs.companyCache);
+  gs.handleMessage = () => seen.push(gs.companyCache);
+  gs.reviewWithClaude = () => { seen.push(gs.companyCache); return false; };
+  gs.updateCorrectionSummary = () => {};
+  gs.correctionsSheet = () => null;
+  gs.checkPostings = () => {};
+  gs.syncEmails();
+  assert.equal(seen.length, 3);
+  seen.forEach((c) => assert.equal(c, null));
+});
