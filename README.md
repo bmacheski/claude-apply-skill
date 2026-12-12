@@ -20,27 +20,25 @@ Sheet of every application up to date from your email.
     every answer before applying it.
 
 ```mermaid
-flowchart TD
+flowchart LR
     gmail["Gmail inbox"]
     sheet[("Applications<br/>sheet")]
-
-    subgraph script ["Apps Script"]
-        label["Jobs label"]
-        sync["Email sync<br/>hourly, weekdays"]
-        posting["Posting check<br/>after each sync"]
-    end
 
     subgraph claude ["Claude"]
         apply["/apply<br/>adds a row"]
         review["Claude review<br/>unclear emails"]
     end
 
-    gmail --> label --> sync
-    sync <--> review
-    sync --> posting
+    subgraph script ["Apps Script"]
+        label["Jobs label"]
+        sync["Email sync<br/>hourly"]
+        posting["Posting check<br/>after each sync"]
+    end
+
+    gmail --> label --> sync --> sheet
     apply --> sheet
-    sync --> sheet
-    posting --> sheet
+    review <--> sync
+    sync --> posting --> sheet
 
     classDef claudeStep fill:#EEEDFE,stroke:#534AB7,color:#3C3489
     classDef scriptStep fill:#E1F5EE,stroke:#0F6E56,color:#085041
