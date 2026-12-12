@@ -19,31 +19,18 @@ Sheet of every application up to date from your email.
     no tools (when an API key is set), or a scheduled Claude task otherwise. Claude never reads Gmail; the script checks
     every answer before applying it.
 
-```mermaid
-flowchart TD
-    apply["/apply<br/>adds a row as Applied"]
-    gmail["Gmail inbox<br/>job emails arrive"]
-    label["Jobs label<br/>Gmail filter + companies in the sheet"]
-    sync["Email sync<br/>hourly on weekdays"]
-    review["Claude review<br/>emails the sync can't work out"]
-    posting["Posting check<br/>a few links after each sync"]
-    sheet[("Applications sheet<br/>Applied → Interviewing, Rejected or Posting removed")]
+<!-- Drawn by docs/tracker-flow.js: edit it, then run node docs/tracker-flow.js -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/tracker-flow-dark.svg">
+  <img src="docs/tracker-flow-light.svg" width="680" alt="/apply adds a row to the Applications sheet. Gmail job emails get the Jobs label, and the hourly email sync reads them and updates the sheet. After each sync the posting check tests a few posting links. A Claude review task answers emails the sync can't work out.">
+</picture>
 
-    gmail --> label --> sync
-    sync <-->|"personal details removed;<br/>answer checked by the script"| review
-    sync --> posting
-    apply --> sheet
-    sync --> sheet
-    posting --> sheet
+- **Jobs label:** a Gmail filter, plus the script labeling mail that names a company already in the sheet.
+- **Review task:** emails the sync can't work out go to Claude with personal details removed; the script
+  checks every answer before using it.
+- **Statuses** move Applied → Interviewing → Rejected, or Posting removed when the posting check finds the job gone.
 
-    classDef claude fill:#EEEDFE,stroke:#534AB7,color:#3C3489
-    classDef script fill:#E1F5EE,stroke:#0F6E56,color:#085041
-    class apply,review claude
-    class label,sync,posting script
-```
-
-Purple steps are Claude; green steps are the Apps Script. Details: [tracker/SETUP.md](tracker/SETUP.md) and
-[tracker/DESIGN.md](tracker/DESIGN.md).
+Details: [tracker/SETUP.md](tracker/SETUP.md) and [tracker/DESIGN.md](tracker/DESIGN.md).
 
 ## Layout
 
@@ -56,6 +43,7 @@ tracker/
   DESIGN.md           why it's built this way
   test/               Node tests for Code.gs, with fake Sheets and Gmail
   eval/               labeled emails (made-up names) and a scorer for the email parser
+docs/                 the README diagram (tracker-flow.js draws both SVGs)
 hooks/                privacy checks: commits, plus PR text and pushes via a Claude Code hook
 CLAUDE.md             rules for agents working in this repo
 ```
