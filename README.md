@@ -10,12 +10,40 @@ Sheet of every application up to date from your email.
   submitting. Once you've submitted, it adds a row to the tracker Sheet with the company, role, posting link, location
   and salary.
 - **The tracker** is a Google Sheet with an Apps Script (`tracker/Code.gs`). Hourly on weekdays it:
-  - reads new job emails in Gmail and moves each application's status forward (Applied → Interview? → Rejected);
-  - checks a few posting links and marks jobs that were taken down (Greenhouse, Lever, Ashby, SmartRecruiters,
-    Workday);
+  - labels new inbox mail that names a company already in the sheet, reads job emails with the Jobs label, and moves
+    each application's status forward (Applied → Interviewing → Rejected), adding a row for an application it hasn't
+    seen;
+  - checks a few posting links and marks jobs that were taken down: through the job boards' own APIs where they have
+    one (Greenhouse, Lever, Ashby, SmartRecruiters, Workday), otherwise by reading what the careers page shows;
   - sends emails it can't work out, with personal details removed, to Claude for an answer: through the Claude API with
     no tools (when an API key is set), or a scheduled Claude task otherwise. Claude never reads Gmail; the script checks
     every answer before applying it.
+
+```mermaid
+flowchart TD
+    apply["/apply<br/>adds a row as Applied"]
+    gmail["Gmail inbox<br/>job emails arrive"]
+    label["Jobs label<br/>Gmail filter + companies in the sheet"]
+    sync["Email sync<br/>hourly on weekdays"]
+    review["Claude review<br/>emails the sync can't work out"]
+    posting["Posting check<br/>a few links after each sync"]
+    sheet[("Applications sheet<br/>Applied → Interviewing, Rejected or Posting removed")]
+
+    gmail --> label --> sync
+    sync <-->|"personal details removed;<br/>answer checked by the script"| review
+    sync --> posting
+    apply --> sheet
+    sync --> sheet
+    posting --> sheet
+
+    classDef claude fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+    classDef script fill:#E1F5EE,stroke:#0F6E56,color:#085041
+    class apply,review claude
+    class label,sync,posting script
+```
+
+Purple steps are Claude; green steps are the Apps Script. Details: [tracker/SETUP.md](tracker/SETUP.md) and
+[tracker/DESIGN.md](tracker/DESIGN.md).
 
 ## Layout
 
