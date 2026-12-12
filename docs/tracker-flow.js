@@ -14,7 +14,7 @@ const BOXES = [
   [250, 130, 180, 56, 'Jobs label', 'Filter + tracked names', 'script'],
   [460, 130, 180, 56, 'Review task', 'Answers unclear emails', 'claude'],
   [250, 220, 180, 56, 'Email sync', 'Hourly on weekdays', 'script'],
-  [460, 220, 180, 56, 'Posting check', '6 links after each sync', 'script'],
+  [460, 220, 180, 56, 'Posting check', 'Still live or removed?', 'script'],
   [40, 330, 600, 70, 'Applications sheet', 'Applied → Interviewing, Rejected or Posting removed', 'plain'],
 ];
 
