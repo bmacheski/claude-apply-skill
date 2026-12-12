@@ -238,11 +238,16 @@ The skill's folder (`~/.claude/skills/apply`) is a git repository. Before each c
 - the private files themselves (`profile.md`, `private-terms.txt`, `tracker/.clasp.json`).
 
 Both lists are gitignored. `/apply` refreshes the tracker part of `private-terms.txt` each time it adds a row
-(`hooks/refresh-terms.js`), so companies the script added from emails are included too. Only added lines are
+(`hooks/refresh-terms.js`), so companies the script added from emails are included from then on. Only added lines are
 checked, case is ignored, and only whole words match.
 
 - On a new computer, turn the check on once: `git config core.hooksPath hooks`.
 - A false alarm (a company name that's also an ordinary word): add `!word` to `private-terms.txt`.
+- A real term you've decided is fine in one commit (read the flagged lines first): `PRIVATE_OK="Term" git commit ...`
+  lets only that term through, once; everything else is still checked. There's no need for `--no-verify`.
+- `/apply` is the only thing that refreshes the list, so before committing, refresh it from the sheet if the script
+  has added rows since (see [CLAUDE.md](../CLAUDE.md)).
+- PR text, comments and pushes are checked by a Claude Code hook: see the README's Privacy section.
 - It can't know a company that's in neither the tracker nor the list, so test cases still use made-up names.
 - It can't see a short job title, a recruiter's name or a distinctive sentence from a real email either. When you turn
   a real email into a test, change those too.

@@ -26,6 +26,10 @@ jobs:
 
       - run: npm ci
 
+      # The privacy checks' own tests (made-up profile and terms).
+      - run: node --test "hooks/test/*.test.js"
+        working-directory: .
+
       # Unit and property tests. A failing property test prints its seed: rerun it with FC_SEED=<seed> npm test.
       - run: npm test
 

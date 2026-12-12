@@ -28,7 +28,8 @@ tracker/
   DESIGN.md           why it's built this way
   test/               Node tests for Code.gs, with fake Sheets and Gmail
   eval/               labeled emails (made-up names) and a scorer for the email parser
-hooks/                pre-commit check that blocks private details
+hooks/                privacy checks: commits, plus PR text and pushes via a Claude Code hook
+CLAUDE.md             rules for agents working in this repo
 ```
 
 ## Setup
@@ -73,3 +74,18 @@ Your profile, the Apps Script project ID and the private-terms list are gitignor
 `hooks/commit-msg` block any commit that adds your personal details, the name of a company you've applied to or a
 long job title from your tracker; turn them on once per clone with `git config core.hooksPath hooks`. All companies,
 people, job titles and links in the tests and eval are made up.
+
+Text that reaches GitHub without a commit (PR titles and descriptions, comments, issues, branch names) is checked by
+`hooks/check-public-text.js`, a Claude Code hook. Add it once to `~/.claude/settings.json`, with your own path:
+
+```json
+"hooks": {
+  "PreToolUse": [
+    { "matcher": "Bash|PowerShell",
+      "hooks": [{ "type": "command", "command": "node \"C:/Users/you/.claude/skills/apply/hooks/check-public-text.js\"", "timeout": 15 }] }
+  ]
+}
+```
+
+It only looks at `gh pr|issue|release|gist|api` and `git push` commands aimed at this repo. Rules for agents are in
+[CLAUDE.md](CLAUDE.md).

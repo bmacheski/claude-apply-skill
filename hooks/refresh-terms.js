@@ -20,7 +20,7 @@ const HEADER = [
 ];
 
 // Parts of a job link that belong to the job site or are generic, not the company.
-const GENERIC = /^(www\d*|jobs?|careers?|career|boards?|job-boards|apply|recruit(ing)?|ats|staff|americas|us|usa|en|en-us|com|net|org|io|co|hr|edu|ai|portal|external|corporate|search|jobdetails|candidateportal|wd\d+|myworkdayjobs|icims|applytojob|bamboohr|breezy|isolvedhire|paycomonline|paylocity|ultipro|hirebridge|appone|recruitingbypaycor|linkedin|adp|workforcenow|greenhouse|lever|ashbyhq|smartrecruiters|rippling|dayforcehcm|oneclick-ui|company|publication|view|v\d+)$/i;
+const GENERIC = /^(www\d*|jobs?|careers?|career|boards?|job-boards|apply|recruit(ing)?|ats|staff|americas|us|usa|en|en-us|com|net|org|io|co|hr|edu|ai|portal|external|corporate|search|jobdetails|candidateportal|wd\d+|myworkdayjobs|icims|applytojob|bamboohr|breezy|isolvedhire|paycomonline|paylocity|ultipro|hirebridge|appone|recruitingbypaycor|linkedin|adp|workforcenow|greenhouse|lever|ashbyhq|smartrecruiters|rippling|dayforcehcm|oneclick-ui|google|docs|forms|workable|silkroad|company|publication|view|v\d+)$/i;
 // Job sites whose first path part is the company's board name.
 const PATH_BOARD = /(^|\.)(greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com|rippling\.com|dayforcehcm\.com)$/i;
 
