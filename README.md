@@ -26,7 +26,7 @@ Sheet of every application up to date from your email.
 </picture>
 
 - **Jobs label:** a Gmail filter, plus the script labeling mail that names a company already in the sheet.
-- **Claude review:** emails the sync can't work out go to Claude with personal details removed; the script
+- **Review task:** emails the sync can't work out go to Claude with personal details removed; the script
   checks every answer before using it.
 - **Statuses** move Applied → Interviewing → Rejected, or Posting removed when the posting check finds the job gone.
 
