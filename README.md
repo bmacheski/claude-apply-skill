@@ -19,35 +19,11 @@ Sheet of every application up to date from your email.
     no tools (when an API key is set), or a scheduled Claude task otherwise. Claude never reads Gmail; the script checks
     every answer before applying it.
 
-```mermaid
-flowchart TD
-    subgraph key ["Key"]
-        direction LR
-        k1["Claude"]
-        k2["Apps Script"]
-    end
-
-    apply["/apply<br/>adds a row"]
-    gmail["Gmail inbox"]
-    label["Jobs label"]
-    sync["Email sync<br/>hourly"]
-    review["Claude review<br/>unclear emails"]
-    posting["Posting check<br/>after each sync"]
-    sheet[("Applications<br/>sheet")]
-
-    gmail --> label --> sync
-    sync <--> review
-    sync --> posting
-    apply --> sheet
-    sync --> sheet
-    posting --> sheet
-
-    classDef claudeStep fill:#EEEDFE,stroke:#534AB7,color:#3C3489
-    classDef scriptStep fill:#E1F5EE,stroke:#0F6E56,color:#085041
-    class k1,apply,review claudeStep
-    class k2,label,sync,posting scriptStep
-    style key fill:transparent,stroke:#888780,stroke-dasharray:4 3
-```
+<!-- Drawn by docs/tracker-flow.js: edit it, then run node docs/tracker-flow.js -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/tracker-flow-dark.svg">
+  <img src="docs/tracker-flow-light.svg" width="680" alt="/apply adds a row to the Applications sheet. Gmail job emails get the Jobs label, and the hourly email sync reads them and updates the sheet. After each sync the posting check tests a few posting links. A Claude review task answers emails the sync can't work out.">
+</picture>
 
 - **Jobs label:** a Gmail filter, plus the script labeling mail that names a company already in the sheet.
 - **Claude review:** emails the sync can't work out go to Claude with personal details removed; the script
@@ -67,6 +43,7 @@ tracker/
   DESIGN.md           why it's built this way
   test/               Node tests for Code.gs, with fake Sheets and Gmail
   eval/               labeled emails (made-up names) and a scorer for the email parser
+docs/                 the README diagram (tracker-flow.js draws both SVGs)
 hooks/                privacy checks: commits, plus PR text and pushes via a Claude Code hook
 CLAUDE.md             rules for agents working in this repo
 ```
