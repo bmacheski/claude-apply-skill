@@ -20,32 +20,33 @@ Sheet of every application up to date from your email.
     every answer before applying it.
 
 ```mermaid
-flowchart LR
+flowchart TD
+    subgraph key ["Key"]
+        direction LR
+        k1["Claude"]
+        k2["Apps Script"]
+    end
+
+    apply["/apply<br/>adds a row"]
     gmail["Gmail inbox"]
+    label["Jobs label"]
+    sync["Email sync<br/>hourly"]
+    review["Claude review<br/>unclear emails"]
+    posting["Posting check<br/>after each sync"]
     sheet[("Applications<br/>sheet")]
 
-    subgraph claude ["Claude"]
-        apply["/apply<br/>adds a row"]
-        review["Claude review<br/>unclear emails"]
-    end
-
-    subgraph script ["Apps Script"]
-        label["Jobs label"]
-        sync["Email sync<br/>hourly"]
-        posting["Posting check<br/>after each sync"]
-    end
-
-    gmail --> label --> sync --> sheet
+    gmail --> label --> sync
+    sync <--> review
+    sync --> posting
     apply --> sheet
-    review <--> sync
-    sync --> posting --> sheet
+    sync --> sheet
+    posting --> sheet
 
     classDef claudeStep fill:#EEEDFE,stroke:#534AB7,color:#3C3489
     classDef scriptStep fill:#E1F5EE,stroke:#0F6E56,color:#085041
-    class apply,review claudeStep
-    class label,sync,posting scriptStep
-    style claude fill:transparent,stroke:#7F77DD,stroke-dasharray:4 3
-    style script fill:transparent,stroke:#1D9E75,stroke-dasharray:4 3
+    class k1,apply,review claudeStep
+    class k2,label,sync,posting scriptStep
+    style key fill:transparent,stroke:#888780,stroke-dasharray:4 3
 ```
 
 - **Jobs label:** a Gmail filter, plus the script labeling mail that names a company already in the sheet.
