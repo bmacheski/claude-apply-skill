@@ -21,29 +21,41 @@ Sheet of every application up to date from your email.
 
 ```mermaid
 flowchart TD
-    apply["/apply<br/>adds a row as Applied"]
-    gmail["Gmail inbox<br/>job emails arrive"]
-    label["Jobs label<br/>Gmail filter + companies in the sheet"]
-    sync["Email sync<br/>hourly on weekdays"]
-    review["Claude review<br/>emails the sync can't work out"]
-    posting["Posting check<br/>a few links after each sync"]
-    sheet[("Applications sheet<br/>Applied → Interviewing, Rejected or Posting removed")]
+    gmail["Gmail inbox"]
+    sheet[("Applications<br/>sheet")]
+
+    subgraph script ["Apps Script"]
+        label["Jobs label"]
+        sync["Email sync<br/>hourly, weekdays"]
+        posting["Posting check<br/>after each sync"]
+    end
+
+    subgraph claude ["Claude"]
+        apply["/apply<br/>adds a row"]
+        review["Claude review<br/>unclear emails"]
+    end
 
     gmail --> label --> sync
-    sync <-->|"personal details removed;<br/>answer checked by the script"| review
+    sync <--> review
     sync --> posting
     apply --> sheet
     sync --> sheet
     posting --> sheet
 
-    classDef claude fill:#EEEDFE,stroke:#534AB7,color:#3C3489
-    classDef script fill:#E1F5EE,stroke:#0F6E56,color:#085041
-    class apply,review claude
-    class label,sync,posting script
+    classDef claudeStep fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+    classDef scriptStep fill:#E1F5EE,stroke:#0F6E56,color:#085041
+    class apply,review claudeStep
+    class label,sync,posting scriptStep
+    style claude fill:transparent,stroke:#7F77DD,stroke-dasharray:4 3
+    style script fill:transparent,stroke:#1D9E75,stroke-dasharray:4 3
 ```
 
-Purple steps are Claude; green steps are the Apps Script. Details: [tracker/SETUP.md](tracker/SETUP.md) and
-[tracker/DESIGN.md](tracker/DESIGN.md).
+- **Jobs label:** a Gmail filter, plus the script labeling mail that names a company already in the sheet.
+- **Claude review:** emails the sync can't work out go to Claude with personal details removed; the script
+  checks every answer before using it.
+- **Statuses** move Applied → Interviewing → Rejected, or Posting removed when the posting check finds the job gone.
+
+Details: [tracker/SETUP.md](tracker/SETUP.md) and [tracker/DESIGN.md](tracker/DESIGN.md).
 
 ## Layout
 
