@@ -132,3 +132,72 @@ test('the sync matches rows with no cached Company column: only labeling caches 
   assert.equal(seen.length, 3);
   seen.forEach((c) => assert.equal(c, null));
 });
+
+// ---------- labelJobSiteMail(): the Jobs filter, run by the script ----------
+
+function runFilter(emails, opts) {
+  const gs = loadScript(opts && opts.props);
+  const gmail = fakeGmail(emails, opts);
+  gs.GmailApp = gmail;
+  const labeled = gs.labelJobSiteMail(SINCE);
+  return { gs, gmail, labeled: Array.from(labeled, (t) => t.subject) };
+}
+
+test('the Jobs filter query lists every phrase and job-site domain, in the form a Gmail filter takes', () => {
+  const gs = loadScript();
+  const q = gs.jobsFilterQuery();
+  assert.match(q, /^\{"thank you for applying" "your application" .*"interest in employment"\} OR from:\{greenhouse\.io greenhouse-mail\.io .*\}$/);
+  for (const d of ['lever.co', 'myworkday.com', 'ashbyhq.com', 'workablemail.com', 'applytojob.com', 'paycomonline.net', 'wellfound.com', 'adp.com']) {
+    assert.ok(q.split(/[{} ]/).includes(d), d);
+  }
+  assert.ok(q.length < 1500, 'fits in a Gmail filter');
+});
+
+test('the filter search looks past the inbox for new mail without the label, never Spam or your own mail', () => {
+  const { gs, gmail } = runFilter([]);
+  assert.deepEqual(gmail.queries, [`in:anywhere -in:spam -label:Jobs -from:me after:${SINCE} (${gs.jobsFilterQuery()})`]);
+});
+
+test("a hiring system's mail is labeled even when the company isn't in the sheet yet", () => {
+  const { gmail, labeled } = runFilter([
+    { from: 'Quillmark <no-reply@us.greenhouse-mail.io>', subject: 'Quillmark: next steps', body: 'We received what you sent and will be in touch.', date: NEW },
+  ]);
+  assert.deepEqual(labeled, ['Quillmark: next steps']);
+  assert.deepEqual(gmail.threads[0].labels, ['Jobs']);
+});
+
+test('a job phrase labels mail from any sender, whatever its case or punctuation', () => {
+  const { labeled } = runFilter([
+    { from: 'Talent <talent@quillmark.example>', subject: 'Re: Your  Application', body: 'Hi Sam, a quick note.', date: NEW },
+    { from: 'Talent <talent@quillmark.example>', subject: 'Hello', body: 'We have RECEIVED YOUR RESUME, thanks.', date: NEW },
+  ]);
+  assert.deepEqual(labeled, ['Re: Your  Application', 'Hello']);
+});
+
+test('mail with neither a job site nor a job phrase is not labeled', () => {
+  const { labeled } = runFilter([
+    { from: 'Daily Brief <digest@dailybrief.example>', subject: 'Your morning brief', body: 'Interviews with three founders.', date: NEW },
+  ]);
+  assert.deepEqual(labeled, []);
+});
+
+test("a payroll system's pay and benefits mail is not labeled; its application mail is", () => {
+  const { labeled } = runFilter([
+    { from: 'Payroll <noreply@adp.com>', subject: 'Your pay statement is ready', body: 'Moving forward, statements will be paperless.', date: NEW },
+    { from: 'Fenwick Analytics <noreply@paylocity.com>', subject: 'Thank you', body: 'Thank you for applying for the Data Engineer position.', date: NEW },
+  ]);
+  assert.deepEqual(labeled, ['Thank you']);
+});
+
+test('the filter skips mail older than the last sync and volunteer organizations on the ignore list', () => {
+  const old = { from: 'Quillmark <no-reply@lever.co>', subject: 'Old', body: 'Thank you for applying.', date: new Date(2026, 10, 20) };
+  const volunteer = { from: 'Harbor STEM <no-reply@lever.co>', subject: 'Volunteer', body: 'Thank you for applying.', date: NEW };
+  const { labeled } = runFilter([old, volunteer], { props: { IGNORED_ORGS: 'HarborSTEM' } });
+  assert.deepEqual(labeled, []);
+});
+
+test('without a Jobs label the filter searches and labels nothing', () => {
+  const { gmail, labeled } = runFilter([{ from: 'Quillmark <no-reply@lever.co>', subject: 'Hi', body: 'Thank you for applying.', date: NEW }], { hasLabel: false });
+  assert.deepEqual(labeled, []);
+  assert.equal(gmail.queries.length, 0);
+});
