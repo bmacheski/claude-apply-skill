@@ -32,21 +32,31 @@ Script, instead of pasting. `.clasp.json` points at the project; `.claspignore` 
 script.google.com/home/usersettings. `.clasp.json` isn't committed (it holds your project's ID): copy `.clasp.example.json` to `.clasp.json`
 and replace `YOUR_SCRIPT_ID` with the ID from the Apps Script editor's **Project Settings**.
 
-## 2. Gmail filter (labels job mail as "Jobs")
-Gmail → search bar → **Show search options** → paste into **Has the words**:
+## 2. The Jobs label (no Gmail filter needed)
+The script labels job mail itself at the start of each run, in two ways. Adding the label is the only change it makes
+to mail.
 
-```
-{"thank you for applying" "your application" "application received" "move forward" "moving forward" "interview" "candidacy" "received your resume" "interest in employment"} OR from:{greenhouse.io greenhouse-mail.io lever.co myworkday.com icims.com ashbyhq.com smartrecruiters.com jobvite.com adp.com workablemail.com workable.com bamboohr.com breezy.hr recruitee.com rippling.com jazzhr.com applytojob.com paylocity.com paycomonline.net dover.com wellfound.com}
-```
+**The Jobs filter.** New mail (inbox, archived or deleted; never Spam) that comes from a hiring system or uses a job
+phrase ("thank you for applying", "your application", "interview", ...) gets the label, whichever company it's from.
+Both lists are at the top of the job-sites section of `Code.gs`: `JOB_SITE_LIST` (each site's name and mail domains)
+and `JOB_PHRASES`. To add a hiring system or a phrase, add a line there and push; the same list also keeps the site's
+name from being taken for the company. Sites marked `payroll` (ADP, Paylocity, Rippling, ...) also send pay and
+benefits mail, so their mail is labeled only when it talks about an application. Job boards (LinkedIn, Indeed, ...)
+have no domains listed: their alerts would flood the label.
 
-**Create filter → Apply the label: Jobs**, tick **Also apply filter to matching conversations**.
+**Companies in the sheet.** New inbox mail that comes from or names a company already in the sheet, in the sender,
+the subject or "employment at …" text, and talks about an application (applied, candidate, position, interview,
+resume, hiring, recruiting, assessment), gets the label too. So a confirmation worded in a way the filter misses
+still counts. A company's mail that isn't about an application (a newsletter) is left alone; one that slips through is
+saved for review rather than changing the row.
+
 If a company's mail is missed, add the label by hand; the next run picks it up.
 
-The filter is only a safety net for companies the sheet doesn't list yet. Each run, the script also labels new inbox
-mail that comes from or names a company already in the sheet, in the sender, the subject or "employment at …"
-text, and talks about an application (applied, candidate, position, interview, resume, hiring, recruiting,
-assessment). So a confirmation worded in a way the filter misses still counts. A company's mail that isn't about an
-application (a newsletter) is left alone; one that slips through is saved for review rather than changing the row.
+**Optional: a Gmail filter as well.** The script labels mail at its next run. To have it labeled the moment it
+arrives, pick **logJobsFilter** in the Apps Script function dropdown → **Run**, copy the query from the log, and in
+Gmail → search bar → **Show search options** paste it into **Has the words** → **Create filter → Apply the label:
+Jobs**. Run it again and replace the filter whenever the lists change. A Gmail filter can't skip payroll mail, so it
+labels more than the script does. An old filter pasted from an earlier version of this page can stay or be deleted.
 
 ## How statuses work
 | Status | Set by |

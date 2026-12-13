@@ -25,7 +25,8 @@ Sheet of every application up to date from your email.
   <img src="docs/tracker-flow-light.svg" width="680" alt="/apply adds a row to the Applications sheet. Gmail job emails get the Jobs label, and the hourly email sync reads them and updates the sheet. After each sync the posting check tests a few posting links. A Claude review task answers emails the sync can't work out.">
 </picture>
 
-- **Jobs label:** a Gmail filter, plus the script labeling mail that names a company already in the sheet.
+- **Jobs label:** the script adds it to mail from hiring systems or with job phrases (one list in `Code.gs`),
+  and to mail that names a company already in the sheet. No Gmail filter to keep up.
 - **Review task:** emails the sync can't work out go to Claude with personal details removed; the script
   checks every answer before using it.
 - **Statuses** move Applied → Interviewing → Rejected, or Posting removed when the posting check finds the job gone.
@@ -39,7 +40,7 @@ SKILL.md              the /apply skill
 profile.example.md    template for your profile (copy to profile.md, which is gitignored)
 tracker/
   Code.gs             the Apps Script
-  SETUP.md            install and use: script, Gmail filter, clasp, tests, eval
+  SETUP.md            install and use: script, Jobs label, clasp, tests, eval
   DESIGN.md           why it's built this way
   test/               Node tests for Code.gs, with fake Sheets and Gmail
   eval/               labeled emails (made-up names) and a scorer for the email parser
