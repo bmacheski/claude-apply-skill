@@ -14,6 +14,24 @@ which is gitignored).
 2. Replace everything in `Code` with all of `Code.gs`. Save.
 3. Pick **setup** in the function dropdown → **Run** (approve permissions if asked).
 4. If an old web-app deployment exists: **Deploy → Manage deployments → Archive** it.
+5. Optional: add the script properties below (**Project Settings → Script properties → Add script property**).
+
+### Script properties
+None are required: the script runs without any of them. They live in the script's settings, not `Code.gs`, so
+private values stay out of the repo.
+
+| Property | Set it? | Example | What it does |
+|---|---|---|---|
+| `MY_INFO` | Recommended | `First, Last, you@example.com, 555-123-4567` | Your name, email and phone, comma-separated, replaced with `[me]` before an email is saved for review. See [Emails the script can't work out](#emails-the-script-cant-work-out-review-text-column-k). |
+| `ANTHROPIC_API_KEY` | Optional | `sk-ant-…` | Has the script ask Claude about emails it can't work out. Deleting it stops all calls at once. See [the API key](#the-api-key). |
+| `CLAUDE_MODEL` | Optional | `claude-haiku-5-5` | The model used with the API key. Default `claude-opus-5-5`; Haiku is the cheapest. |
+| `IGNORED_DOMAINS` | Optional | `volunteer.example` | Sender domains to ignore (subdomains included), comma-separated. For volunteer mail. |
+| `IGNORED_ORGS` | Optional | `Harbor STEM` | Organizations to ignore by name, in the sender or the email, comma-separated. For volunteer mail. |
+
+The script also keeps two of its own. Don't edit them by hand:
+- `LAST_SYNC`: when the email sync last ran. Delete it to re-scan the last 30 days on the next run.
+- `POSTINGS_CHECKED`: when each Posting Link was last checked. Delete it to check every Applied link again from the
+  next run.
 
 ### Updating the script (clasp)
 After the first install, changes go up with [clasp](https://github.com/google/clasp), Google's command line for Apps
