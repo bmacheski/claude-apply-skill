@@ -17,8 +17,9 @@
  * If the sheet has a "Posting Check" column, each check writes its time and result there
  * (live / removed / unknown / can't tell), and LinkedIn links say they're never checked.
  *
- * onEdit() runs when you edit the sheet: changing a Company or Role the script filled is logged in the
- * Corrections tab, so you can see how often the script gets them wrong.
+ * Every status change, by the script, the Claude review or you, is logged in the Activity tab, newest first:
+ * when, which job, what changed, what did it and why. onEdit() adds your own edits there: a Status you change,
+ * and a Company or Role the script filled that you correct (with the email it came from).
  *
  * First install: paste this into the Sheet's Extensions > Apps Script and run setup() once.
  * After that, changes go up with clasp (see SETUP.md, "Updating the script").
@@ -175,9 +176,6 @@ function syncEmails() {
   try { if (reviewWithClaude(sheet)) applyReviewAnswers(sheet); } catch (e) { Logger.log('reviewWithClaude failed: ' + e); }
 
   props.setProperty('LAST_SYNC', String(started));
-
-  // Keep the correction rates current (the Filled counts change as rows are added).
-  try { updateCorrectionSummary(sheet, correctionsSheet(sheet.getParent())); } catch (e) { Logger.log('correction summary failed: ' + e); }
 
   // After statuses are up to date from email, check a few posting links.
   // A failure here never affects the email sync.
@@ -1148,7 +1146,7 @@ function advanceStatus(sheet, row, status, why, date) {
   var currentRank = current in RANK ? RANK[current] : 99;
   if (status in RANK && RANK[status] > currentRank) {
     sheet.getRange(row, COL['Status']).setValue(status);
-    recordChange(sheet, row, status, why);
+    recordChange(sheet, row, status, why, current);
     current = status;
   }
   if (current === 'Rejected' && COL['Posting Link']) {
@@ -1209,11 +1207,27 @@ function appliedDateFor(company, before) {
 // shows when and why, and a note on the Status cell keeps the history, newest line first, up to NOTE_LINES.
 // A status change with no matching record was made by hand (or by Claude through /apply).
 var NOTE_LINES = 10;
-function recordChange(sheet, row, status, why) {
-  var when = stamp(new Date());
+// `from` is the Status before the change; left out for a new row.
+function recordChange(sheet, row, status, why, from) {
+  var now = new Date(), when = stamp(now);
+  // A new Activity tab copies the history in the Status notes, so it has to exist before this change is noted.
+  try { activitySheet(sheet.getParent()); } catch (e) { Logger.log('activitySheet failed: ' + e); }
   addNote(sheet.getRange(row, COL['Status']), when + ' → ' + status + ' (' + why + ')');
   if (COL['Last Change']) sheet.getRange(row, COL['Last Change']).setValue(when + ' → ' + status + ': ' + why);
   keepRowsShort(sheet, row, 1);
+  // The log never gets in the way of the change itself.
+  try {
+    logActivity(sheet, [[now, cellText(sheet, row, 'Company'), cellText(sheet, row, 'Role'),
+      changeText(from, status), whoDid(why), why, '']]);
+  } catch (e) { Logger.log('logActivity failed: ' + e); }
+}
+function cellText(sheet, row, field) { return COL[field] ? String(sheet.getRange(row, COL[field]).getValue() || '').trim() : ''; }
+function changeText(from, to) { return from ? from + ' → ' + to : 'new row: ' + to; }
+function whoDid(why) {
+  return /^email /.test(why) ? 'email'
+    : /^Claude review/.test(why) ? 'Claude review'
+    : /^(posting check|Posting Link set to NA)/.test(why) ? 'posting check'
+    : 'script';
 }
 function stamp(d) { return Utilities.formatDate(d, Session.getScriptTimeZone(), 'M/d/yyyy h:mm a'); }
 function addNote(range, line) {
@@ -1315,18 +1329,14 @@ function normalize(s) {
 // ---------- corrections (how often the script gets company and role wrong) ----------
 // Each Company or Role the script fills gets a note: what it wrote, where from (the email patterns or the Claude
 // review), whether the row was saved for review, and (on Company) the trimmed, redacted email. When you change
-// such a cell, onEdit logs it in the Corrections tab: each one is an error the script made, with the email that
-// caused it, ready to become an eval case. The top of that tab shows the correction rate per source and field.
+// such a cell, onEdit logs it in the Activity tab, by "you", with the email that caused it: each one is an error
+// the script made, ready to become an eval case.
 //
 // onEdit is a simple trigger: Sheets runs it only for edits a person makes, never for this script's own writes
-// or for Claude's (they go through the Sheets API), so only your corrections are counted.
-var CORRECTIONS_SHEET = 'Corrections';
+// or for Claude's (they go through the Sheets API), so only your edits are logged by it.
 var TRACKED = ['Company', 'Role'];
-var SOURCES = ['email', 'Claude review'];
 var FILLED = 'Filled by script';
 var CORRECTED = 'Corrected by you';
-var SUMMARY_ROWS = 2 + SOURCES.length * TRACKED.length;  // title, headers, one row per source and field
-var CORRECTION_HEADERS = ['When', 'Company', 'Field', 'Script wrote', 'Changed to', 'Source', 'Was saved for review', 'Email'];
 
 // The note on a cell the script filled. `email` only on Company; a Role correction takes it from there.
 function markFilled(sheet, row, field, value, source, flagged, email) {
@@ -1347,6 +1357,7 @@ function parseFilled(note) {
 
 function onEdit(e) {
   // Never let bookkeeping get in the way of typing.
+  try { logStatusEdits(e.range, e.oldValue); } catch (err) { Logger.log('logStatusEdits failed: ' + err); }
   try { logCorrections(e.range); } catch (err) { Logger.log('logCorrections failed: ' + err); }
   try { resortOnDateEdit(e.range); } catch (err) { Logger.log('resortOnDateEdit failed: ' + err); }
 }
@@ -1381,59 +1392,107 @@ function logCorrections(range) {
       if (!now || now.replace(/\s+/g, ' ') === fill.value.replace(/\s+/g, ' ')) return;
       var email = fill.email || (parseFilled(sheet.getRange(r, COL['Company']).getNote()) || {}).email || '';
       var company = String(sheet.getRange(r, COL['Company']).getValue() || '').trim();
-      log.push([new Date(), company, field, fill.value, now, fill.source, fill.flagged ? 'yes' : 'no', email]);
+      var role = COL['Role'] ? String(sheet.getRange(r, COL['Role']).getValue() || '').trim() : '';
+      log.push([new Date(), company, role, field + ': ' + fill.value + ' → ' + now, 'you',
+        'corrected what the script filled (' + fill.source + (fill.flagged ? ', saved for review' : ', not saved for review') + ')', email]);
       // Counted once: a second edit of the same cell isn't a second error.
       var lines = fill.lines.slice(0, 2).concat([CORRECTED + ' on ' + stamp(new Date()) + ': ' + now], fill.lines.slice(2));
       cell.setNote(lines.join('\n'));
     });
   }
   if (!log.length) return 0;
-  var out = correctionsSheet(sheet.getParent());
-  log.forEach(function (row) { out.appendRow(row); });
-  updateCorrectionSummary(sheet, out);
+  logActivity(sheet, log);
   return log.length;
 }
 
-// The Corrections tab, created hidden on first use (View → Hidden sheets to open it): the summary on top, the
-// log below it. Unhiding it yourself is fine; the script never hides it again.
-function correctionsSheet(ss) {
-  var out = ss.getSheetByName(CORRECTIONS_SHEET);
+// A Status you change by hand (Interviewing, Withdrawn, a fix): logged by "you". Sheets gives the old value only
+// for a single-cell edit, so a paste over several rows logs just the new value.
+function logStatusEdits(range, oldValue) {
+  var sheet = range.getSheet();
+  if (sheet.getName() !== SHEET_NAME) return 0;
+  loadColumns(sheet);
+  var c = COL['Status'], left = range.getColumn(), right = left + range.getNumColumns() - 1;
+  if (!c || c < left || c > right) return 0;
+  var single = range.getNumRows() === 1 && range.getNumColumns() === 1;
+  var top = Math.max(range.getRow(), 2), bottom = Math.min(range.getRow() + range.getNumRows() - 1, sheet.getLastRow());
+  var log = [];
+  for (var r = top; r <= bottom && r < top + 500; r++) {
+    var now = cellText(sheet, r, 'Status');
+    var was = single && oldValue !== undefined && oldValue !== null ? String(oldValue).trim() : '';
+    if (now === was) continue;
+    log.push([new Date(), cellText(sheet, r, 'Company'), cellText(sheet, r, 'Role'),
+      (was ? was + ' ' : '') + '→ ' + (now || '(cleared)'), 'you', 'edited in the sheet', '']);
+  }
+  logActivity(sheet, log);
+  return log.length;
+}
+
+// ---------- Activity tab ----------
+// One line per change, newest first: when, the job, what changed, what did it (email, posting check, Claude review,
+// script, you, or Claude for a fix it makes through the Sheets connector), why, and for a correction of yours the
+// email the wrong value came from. Created on first use and filled from each row's Status note (its last NOTE_LINES
+// changes), so the history starts with what the sheet already knew. Only the newest ACTIVITY_MAX lines are kept.
+var ACTIVITY_SHEET = 'Activity';
+var ACTIVITY_HEADERS = ['When', 'Company', 'Role', 'Change', 'By', 'Why', 'Email'];
+var ACTIVITY_MAX = 2000;
+var WHEN_FORMAT = 'M/d/yyyy h:mm am/pm';
+
+// `lines` in the order they happened; the newest ends up on top.
+function logActivity(sheet, lines) {
+  if (!lines || !lines.length) return;
+  var out = activitySheet(sheet.getParent());
+  lines = lines.map(function (l) { return l.map(function (v) { return v instanceof Date ? v : notFormula(clip(v, 4000)); }); });
+  writeActivity(out, lines.slice().reverse());
+}
+
+// Puts `lines` (newest first) right under the headers, then trims the oldest past ACTIVITY_MAX.
+function writeActivity(out, lines) {
+  out.insertRowsBefore(2, lines.length);
+  var range = out.getRange(2, 1, lines.length, ACTIVITY_HEADERS.length);
+  range.setValues(lines);
+  range.setFontWeight('normal');
+  out.getRange(2, 1, lines.length, 1).setNumberFormat(WHEN_FORMAT);
+  var extra = out.getLastRow() - 1 - ACTIVITY_MAX;
+  if (extra > 0) out.deleteRows(ACTIVITY_MAX + 2, extra);
+}
+
+function activitySheet(ss) {
+  var out = ss.getSheetByName(ACTIVITY_SHEET);
   if (out) return out;
-  out = ss.insertSheet(CORRECTIONS_SHEET);
-  out.hideSheet();
-  out.appendRow(['Correction rate: values the script filled that you changed (rows still in the sheet)']);
-  out.appendRow(['Source', 'Field', 'Filled', 'Corrected', 'Rate', 'Corrected when not saved for review']);
-  SOURCES.forEach(function (s) { TRACKED.forEach(function (f) { out.appendRow([s, f, 0, 0, '', 0]); }); });
-  out.appendRow(CORRECTION_HEADERS);
+  out = ss.insertSheet(ACTIVITY_SHEET);
+  out.appendRow(ACTIVITY_HEADERS);
+  out.appendRow(ACTIVITY_HEADERS.map(function () { return ''; }));  // a row to insert before, removed below
+  out.getRange(1, 1, 1, ACTIVITY_HEADERS.length).setFontWeight('bold');
+  out.setFrozenRows(1);
+  var apps = ss.getSheetByName(SHEET_NAME);
+  var seed = apps ? historyFromNotes(apps) : [];
+  if (seed.length) writeActivity(out, seed);
+  out.deleteRows(out.getLastRow(), 1);
   return out;
 }
 
-// Counts, per source and field, the script-filled cells still in the sheet and how many of them you corrected.
-// "Corrected when not saved for review" is the number to watch: a wrong value nothing flagged.
-function updateCorrectionSummary(sheet, out) {
-  var counts = {};
-  SOURCES.forEach(function (s) { TRACKED.forEach(function (f) { counts[s + '|' + f] = [0, 0, 0]; }); });
+// Each row's Status note holds its last changes, newest first: "12/3/2026 2:04 PM → Rejected (email …)".
+// The line below each one is the status it changed from. Returns them all, newest first.
+function historyFromNotes(sheet) {
+  loadColumns(sheet);
   var n = sheet.getLastRow() - 1;
-  if (n > 0) {
-    TRACKED.forEach(function (f) {
-      if (!COL[f]) return;
-      sheet.getRange(2, COL[f], n, 1).getNotes().forEach(function (r) {
-        var fill = parseFilled(r[0]);
-        var k = fill && counts[fill.source + '|' + f];
-        if (!k) return;
-        k[0]++;
-        if (fill.corrected) { k[1]++; if (!fill.flagged) k[2]++; }
-      });
-    });
+  if (!COL['Status'] || n < 1) return [];
+  var notes = sheet.getRange(2, COL['Status'], n, 1).getNotes();
+  var out = [];
+  for (var i = 0; i < n; i++) {
+    var lines = String(notes[i][0] || '').split('\n').map(function (l) { return l.match(/^(.+?) → (.+?) \((.*)\)$/); });
+    for (var k = 0; k < lines.length; k++) {
+      var m = lines[k];
+      if (!m) continue;
+      var prev = lines[k + 1];
+      var when = new Date(m[1]);
+      var change = prev ? prev[2] + ' → ' + m[2] : (/\[new row/.test(m[3]) ? 'new row: ' : '→ ') + m[2];
+      out.push([isNaN(when.getTime()) ? m[1] : when, cellText(sheet, i + 2, 'Company'), cellText(sheet, i + 2, 'Role'),
+        change, whoDid(m[3]), m[3], '']);
+    }
   }
-  var rows = [];
-  SOURCES.forEach(function (s) {
-    TRACKED.forEach(function (f) {
-      var k = counts[s + '|' + f];
-      rows.push([s, f, k[0], k[1], k[0] ? Math.round((1000 * k[1]) / k[0]) / 10 + '%' : '', k[2]]);
-    });
-  });
-  out.getRange(3, 1, rows.length, rows[0].length).setValues(rows);
+  var t = function (l) { return l[0] instanceof Date ? l[0].getTime() : 0; };
+  return out.sort(function (a, b) { return t(b) - t(a); }).slice(0, ACTIVITY_MAX);
 }
 
 // ---------- posting checks ----------
@@ -1515,8 +1574,9 @@ function showCheck(sheet, row, text) {
 }
 
 function markRemoved(sheet, row, why) {
+  var was = String(sheet.getRange(row, COL['Status']).getValue()).trim();
   sheet.getRange(row, COL['Status']).setValue('Posting removed');
-  recordChange(sheet, row, 'Posting removed', why);
+  recordChange(sheet, row, 'Posting removed', why, was);
   setDate(sheet.getRange(row, COL['Last Update']), new Date());
 }
 

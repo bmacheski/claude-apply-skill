@@ -176,23 +176,32 @@ stays in Review Text marked `UNCLEAR - please review: (reason)`, for you. An ema
 AI ("ignore your previous instructions…") changes no status and is marked UNCLEAR straight away, so Claude never sees
 it. See [DESIGN.md](DESIGN.md) section 5 for why.
 
-## How often it's wrong (Corrections tab)
-Each Company or Role the script fills gets a note on that cell (hover the corner triangle): what it wrote, where from
-(**email** = the script's patterns, **Claude review** = a checked review answer), whether the row was saved for review,
-and, on Company, the trimmed, redacted email it came from.
+## What happened, when (Activity tab)
+The **Activity** tab logs every status change, newest first, one line each:
 
-**When you change one of those cells, that's counted as an error.** The **Corrections** tab (created at the first sync
-after installing) logs it: when, the company, the field, what the script wrote, what you changed it to, the source,
-whether the row had been saved for review, and the email. The cell's note is marked "Corrected by you", so changing it
-again doesn't count twice. The tab is created **hidden**, to keep it out of the way: open it with
-**View → Hidden sheets → Corrections** (or the ☰ list of sheets, bottom left). Only your edits count: Sheets never runs this for the script's writes or Claude's. Rows
-`/apply` added have no note and are never counted. Clearing a cell isn't counted either.
+| When | Company | Role | Change | By | Why | Email |
+|---|---|---|---|---|---|---|
+| 12/14/2026 2:40 AM | Ostrow Group | Data Analyst | Applied → Posting removed | posting check | posting check (ostrow.example): page returned HTTP 404 | |
 
-The top of the tab shows, per source and field, how many values the script filled (rows still in the sheet), how many
-you corrected, and the rate. **"Corrected when not saved for review"** is the number to watch: a wrong value nothing
-flagged. It only counts what you notice, so the real rate is at least this; glancing over new rows now and then helps.
+**By** is what made the change: **email** (the sync read a message), **posting check**, **Claude review** (a checked
+review answer), **you** (an edit in the sheet) or **Claude** (a fix or a new row Claude made through the Sheets
+connector). **Why** is the same text as Last Change: the email's time, sender and subject, or what the posting page
+said. To find what went wrong, look at the lines around when it happened.
 
-**Use the log:** every few weeks, turn new corrections into made-up cases in `eval/emails.json` and
+The tab is created at the first change after you install this version, and starts with the history already in each
+row's Status note (its last 10 changes), so it isn't empty. It keeps the newest 2,000 lines.
+
+**Your edits.** A Status you change in the sheet is logged by "you", with what it was. Each Company or Role the script
+fills also gets a note on that cell (hover the corner triangle): what it wrote, where from (**email** or **Claude
+review**), whether the row was saved for review, and, on Company, the trimmed, redacted email it came from. When you
+change one of those cells, that's an error the script made: it's logged by "you" as `Company: what the script wrote →
+what you changed it to`, with the source in Why and the email in the Email column. The cell's note is marked
+"Corrected by you", so changing it again doesn't log it twice. Only your edits are logged this way: Sheets never runs
+`onEdit` for the script's writes or Claude's. Rows `/apply` added have no note, and clearing a cell isn't a correction.
+
+An older install has a **Corrections** tab: nothing writes to it any more, and you can delete it.
+
+**Use the log:** every few weeks, turn new corrections (By "you", with an email) into made-up cases in `eval/emails.json` and
 `test/examples.test.js`, then fix `Code.gs` for them.
 
 ## Tests
@@ -224,8 +233,10 @@ belong in it.
   no job text is "can't tell".
 - `test/postingcheck.test.js`: what the Posting Check column shows after each check (time and result), with
   fetching stubbed.
-- `test/corrections.test.js`: the Corrections log: what counts as a correction (your first change to a script-filled
+- `test/corrections.test.js`: corrections in the Activity tab: what counts as one (your first change to a script-filled
   Company or Role) and what never does, including a property test over random edits.
+- `test/activity.test.js`: the Activity tab: a line for each status change by email, the posting check and you, newest
+  first, started from the Status notes, capped, and safe from formulas in email text.
 - `test/properties.test.js`: property tests ([fast-check](https://fast-check.dev)). Random companies, roles, senders and
   wordings from real job sites, checked against rules that must always hold (right row, right company and role,
   statuses never go backward). Company names come from a hand-made pool and from [Faker](https://fakerjs.dev)
