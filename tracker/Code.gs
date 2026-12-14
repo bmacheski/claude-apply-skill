@@ -49,6 +49,21 @@ function loadColumns(sheet) {
 var RANK = { 'Needs review': 0.5, 'Applied': 1, 'Posting removed': 1.5, 'Interview?': 2, 'Interviewing': 2.5, 'Rejected': 3 };
 
 var REJECTED = /unfortunately|not (be )?moving forward|move forward with other|decided to (pursue|proceed|move forward) with (other|another)|not (been )?selected|no longer (being )?considered|position has been filled|will not be proceeding|not to proceed|regret to inform|(move|moving|go|going) (forward )?in a different direction|did not see a match|(is|was) not a (match|fit)|not (be )?a fit for|other candidates whose|decided not to move forward|will not be moving|pursue other candidates|won['’]?t be (advancing|moving forward|proceeding)|not (be )?advancing|(decided|chosen|elected) to (go|move ahead|proceed) with (another|other|a different)/i;
+
+// Confirmations carry rejection-sounding boilerplate that decides nothing: "If you are not selected, we'll keep
+// your resume on file", "You will receive an email if you are no longer being considered", "Unfortunately, we are
+// unable to respond to every applicant individually". rejected() reads each sentence or bullet only up to its first
+// condition ("if", "unless", "should you"…), drops ones that only say they can't reply, then looks for a rejection.
+var CONDITION = /\b(if|unless|whether|in the event|in case|should (you|we|your|there))\b/i;
+var CANT_REPLY = /\b(unable|not able|cannot|can['’]?t|can not)( to)? (personally |individually )?(respond|reply|answer|contact|get back|provide (status|individual|personal|feedback|updates))/i;
+function rejected(text) {
+  var kept = text.split(/(?<=[.!?;])\s+|\s+[-•*–—]\s+|\n/).map(function (s) {
+    if (CANT_REPLY.test(s)) return '';
+    var c = s.search(CONDITION);
+    return c < 0 ? s : s.slice(0, c);
+  }).join(' . ');
+  return REJECTED.test(kept);
+}
 var INTERVIEW = /schedule (an? |a time|time)|availability (for|to)|phone screen|set up (a|an) (call|interview)|invite you to (an? )?interview|next round|available for (an? )?(quick |brief |short )?(technical |phone |video |virtual )?(interview|call|chat|conversation)|times? (that )?works? for (an? )?(quick |brief |short )?(call|chat|interview|conversation)|next step[^.\n]{0,80}(assessment|challenge|exercise)|(please|like you to) (complete|take) (the|a|an|our|this) [\w -]{0,30}(assessment|challenge|exercise)/i;
 // Emails that are ignored entirely (no row, no review): reminders about an application you didn't finish
 // (you stop applications that turn out not to be a good fit), notices that you've started one ("Thanks for
@@ -58,7 +73,7 @@ var INTERVIEW = /schedule (an? |a time|time)|availability (for|to)|phone screen|
 var INCOMPLETE = /(application|it)\b[^.]{0,80}\b(is|remains) (still |currently )?((listed|marked|showing|shown) )?(as )?incomplete|incomplete application|(finish|complete|resume|continue) your (job )?application|(haven't|have not|did not|didn't) (yet )?(finish|complete|submit)(ed)? your application|(you('ve| have)|you) (just )?started (your|an|a) (job )?application|for starting (your|an|a|the) (job )?application/i;
 var ACCOUNT_ONLY = /sign-?in link|log ?in link|verify your (email|account)|activate your account|reset your password|confirm your email|(create|set ?up|set) (a |your )?(new )?password|password set-?up/i;
 function ignored(text) {
-  if (REJECTED.test(text) || INTERVIEW.test(text)) return false;
+  if (rejected(text) || INTERVIEW.test(text)) return false;
   return INCOMPLETE.test(text) || (ACCOUNT_ONLY.test(text) && !APPLIED.test(text));
 }
 // Mail that is never about a job application: volunteer work, which the tracker doesn't follow.
@@ -1053,7 +1068,7 @@ function handleMessage(sheet, m) {
   // patterns read it with every run of whitespace as one space. Role and company patterns keep the line breaks.
   var oneLine = text.replace(/\s+/g, ' ');
   if (ignored(oneLine)) { Logger.log('Ignored (unfinished application or account email): ' + clip(subject, 80)); return; }
-  var status = REJECTED.test(oneLine) ? 'Rejected'
+  var status = rejected(oneLine) ? 'Rejected'
              : INTERVIEW.test(oneLine) ? 'Interview?'
              : APPLIED.test(oneLine) ? 'Applied'
              : 'Needs review';
@@ -1181,7 +1196,7 @@ function appliedDateFor(company, before) {
         var d = m.getDate();
         if (d >= before || d < from) return;
         var text = (m.getSubject() + '\n' + m.getPlainBody().slice(0, 4000)).replace(/\s+/g, ' ');
-        if (!APPLIED.test(text) || REJECTED.test(text)) return;
+        if (!APPLIED.test(text) || rejected(text)) return;
         if (!containsWord(normalize(m.getFrom() + ' ' + text), name)) return;
         if (!best || d < best) best = d;
       });
@@ -1613,6 +1628,16 @@ function postingState(url) {
     }
     if (code !== 200) return 'unknown';  // 403, 429, 5xx: blocked or busy
     var text = res.getContentText().slice(0, 300000);
+    // Phenom career sites (careers.<company>.com/us/en/job/<ID>/...) build the page in the browser and ship a
+    // hidden "We're sorry… the job you are trying to apply for has been filled" block on every job page, live
+    // or not, so their text can't be trusted. A removed job there answers 410 (caught above); a live one
+    // carries its own "jobId" in the page data.
+    if (/phApp\.ddo|phenompeople\.com/.test(text)) {
+      var pid = url.match(/\/job\/([^\/?#]+)/);
+      if (!pid) return 'unknown';
+      var jid = decodeURIComponent(pid[1]).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return new RegExp('"jobId"\\s*:\\s*"' + jid + '"', 'i').test(text) ? 'live' : 'unknown';
+    }
     // Visible text only: sites keep "job not found" messages in their scripts for when they're needed.
     var seen = visibleText(text);
     if (CHALLENGE_TEXT.test(seen)) return 'unknown';
