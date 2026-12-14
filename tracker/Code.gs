@@ -1227,6 +1227,7 @@ function whoDid(why) {
   return /^email /.test(why) ? 'email'
     : /^Claude review/.test(why) ? 'Claude review'
     : /^(posting check|Posting Link set to NA)/.test(why) ? 'posting check'
+    : /^Claude:/.test(why) ? 'Claude'
     : 'script';
 }
 function stamp(d) { return Utilities.formatDate(d, Session.getScriptTimeZone(), 'M/d/yyyy h:mm a'); }

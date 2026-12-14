@@ -50,6 +50,7 @@ test('the posting check and a Posting Link of NA are logged as the posting check
   assert.equal(line.By, 'posting check');
   assert.equal(gs.whoDid('Posting Link set to NA'), 'posting check');
   assert.equal(gs.whoDid('Claude review (checked by script) of email 12/3/2026 "Update"'), 'Claude review');
+  assert.equal(gs.whoDid('Claude: restored, posting still live'), 'Claude');
 });
 
 test('a status you change by hand is logged by you, with what it was', () => {
