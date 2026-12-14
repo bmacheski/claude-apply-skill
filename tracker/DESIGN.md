@@ -209,9 +209,11 @@ its main number: wrong *and not flagged* should be 0.
   the code is changed for them.
 - **Errors in use are measured from your corrections.** The eval only knows emails someone wrote into it; it scored
   100% on company while real emails were going wrong. So each Company and Role the script fills is noted (what,
-  from which source, with the email), and when you change one, `onEdit` logs it in the Corrections tab. A correction
-  is the ground truth a log alone can't give: it says the value was wrong. Counted against the values filled, it's
-  an error rate per source and field, and each one comes with the email, ready to become an eval case. The
+  from which source, with the email), and when you change one, `onEdit` logs it in the Activity tab, by "you". A
+  correction is the ground truth a log alone can't give: it says the value was wrong, and each one comes with the
+  email, ready to become an eval case. (It used to have a Corrections tab of its own with a rate per source and field;
+  in practice the fixes went through Claude, which `onEdit` never sees, so the rate said little. One timeline of every
+  change, by whatever made it, turned out to be what finds a bug.) The
   simple `onEdit` trigger fires only for a person's edits, which is what separates your corrections from the
   script's and Claude's writes. Limit: it counts only what you notice. The trimmed, redacted email now stays in a
   cell note on every row the script creates, not only those saved for review; it stays in the Sheet, in your
@@ -225,8 +227,8 @@ its main number: wrong *and not flagged* should be 0.
 - **Emails are tracked by time, not message ID.** The script reads mail since its last run (`LAST_SYNC`). Tracking
   processed message IDs would mean a re-run or time overlap can never process an email twice. That's the standard
   for event pipelines.
-- **The review queue lives in a column.** A tab of its own, plus a history tab for every change, would make the audit
-  trail easier to read. (Corrections, the part that measures errors, has its own tab; see 7.)
+- **The review queue lives in a column.** A tab of its own would make it easier to read. Every change already has
+  a history: the Activity tab.
 - **Company names under 3 letters ("HP") are never matched,** on purpose, to avoid false matches.
 - **Only labeling caches the Company column.** Labeling reads it once per run, since it only adds Gmail labels.
   Everything that updates a row reads the sheet fresh, because an edit of yours can re-sort it mid-run (`onEdit`)

@@ -125,8 +125,6 @@ test('the sync matches rows with no cached Company column: only labeling caches 
   gs.applyReviewAnswers = () => seen.push(gs.companyCache);
   gs.handleMessage = () => seen.push(gs.companyCache);
   gs.reviewWithClaude = () => { seen.push(gs.companyCache); return false; };
-  gs.updateCorrectionSummary = () => {};
-  gs.correctionsSheet = () => null;
   gs.checkPostings = () => {};
   gs.syncEmails();
   assert.equal(seen.length, 3);

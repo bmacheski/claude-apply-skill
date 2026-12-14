@@ -1,4 +1,4 @@
-// Corrections: when you change a Company or Role the script filled, it's logged in the Corrections tab as an error,
+// Corrections: when you change a Company or Role the script filled, it's logged in the Activity tab (by "you") as an error,
 // with the email that caused it. These tests show what counts (your changes to script-filled values, once each) and
 // what doesn't (the script's own writes, rows /apply added, clearing a cell, other columns). Made-up names only.
 const test = require('node:test');
@@ -32,16 +32,19 @@ const NO_COMPANY_NO_ROLE = {
   body: "Hi Sam, I'm helping a client fill their Frontend Lead role. Thanks for applying! Talk soon.",
 };
 
-// The Corrections tab: summary rows (by "Source|Field"), then the log as objects.
+// The correction lines of the Activity tab, as objects; null when there are none.
 function corrections(sheet) {
-  const tab = sheet.getParent().getSheetByName('Corrections');
+  const tab = sheet.getParent().getSheetByName('Activity');
   if (!tab) return null;
-  const rows = tab.data;
-  const head = rows.findIndex((r) => r[0] === 'When');
-  const summary = {};
-  rows.slice(2, head).forEach((r) => { summary[r[0] + '|' + r[1]] = { filled: r[2], corrected: r[3], rate: r[4], unflagged: r[5] }; });
-  const log = rows.slice(head + 1).map((r) => Object.fromEntries(rows[head].map((h, i) => [h, r[i]])));
-  return { summary, log };
+  const [head, ...rows] = tab.data;
+  const log = rows.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i]])))
+    .filter((e) => e.By === 'you' && /^corrected what the script filled/.test(e.Why))
+    .map((e) => {
+      const m = e.Change.match(/^(Company|Role): (.*) → (.*)$/);
+      const w = e.Why.match(/\((.+?), (not )?saved for review\)/);
+      return { ...e, Field: m[1], 'Script wrote': m[2], 'Changed to': m[3], Source: w[1], 'Was saved for review': w[2] ? 'no' : 'yes' };
+    });
+  return log.length ? { log } : null;
 }
 
 const col = (gs, h) => gs.COL[h];
@@ -57,7 +60,7 @@ test('a row the script creates notes what it wrote and where from, with the emai
   assert.match(flagged.sheet.getRange(2, col(flagged.gs, 'Company')).getNote(), /^Filled by script \(email, saved for review\)/);
 });
 
-test('changing a script-filled company is logged once, with the email, and the summary counts it', () => {
+test('changing a script-filled company is logged once, with the email and the role', () => {
   const { sheet, gs } = sync([], [ACK]);
   typeIn(gs, sheet, 2, col(gs, 'Company'), 'Halvorsen Laboratories');
   const c = corrections(sheet);
@@ -69,10 +72,9 @@ test('changing a script-filled company is logged once, with the email, and the s
   assert.equal(entry.Source, 'email');
   assert.equal(entry['Was saved for review'], 'no');
   assert.match(entry.Email, /^Subject: Thank you for applying to Halvorsen Labs/);
-  assert.deepEqual(c.summary['email|Company'], { filled: 1, corrected: 1, rate: '100%', unflagged: 1 });
-  assert.deepEqual(c.summary['email|Role'], { filled: 1, corrected: 0, rate: '0%', unflagged: 0 });
+  assert.equal(entry.Company, 'Halvorsen Laboratories');
+  assert.equal(entry.Role, 'Senior Frontend Engineer');
   assert.match(sheet.getRange(2, col(gs, 'Company')).getNote(), /\nCorrected by you on .*: Halvorsen Laboratories\n/);
-  assert.equal(sheet.getParent().getSheetByName('Corrections').isSheetHidden(), true);  // out of the way until you look
 
   // A second change to the same cell is the same error, not a new one.
   typeIn(gs, sheet, 2, col(gs, 'Company'), 'Halvorsen Labs Inc');
@@ -86,7 +88,6 @@ test('a role correction takes the email from the Company note; a flagged row is 
   assert.equal(entry.Field, 'Role');
   assert.equal(entry['Was saved for review'], 'yes');
   assert.match(entry.Email, /Frontend Lead role/);
-  assert.equal(corrections(sheet).summary['email|Role'].unflagged, 0);
 });
 
 test('not corrections: rows /apply added, the same value, a cleared cell, other columns', () => {
@@ -97,7 +98,7 @@ test('not corrections: rows /apply added, the same value, a cleared cell, other 
   const made = sync([], [ACK]);
   typeIn(made.gs, made.sheet, 2, col(made.gs, 'Company'), 'Halvorsen Labs');  // unchanged
   typeIn(made.gs, made.sheet, 2, col(made.gs, 'Role'), '');  // cleared
-  typeIn(made.gs, made.sheet, 2, col(made.gs, 'Status'), 'Interview?');  // not tracked
+  typeIn(made.gs, made.sheet, 2, col(made.gs, 'Status'), 'Interview?');  // a status edit, not a correction
   assert.equal(corrections(made.sheet), null);
 });
 

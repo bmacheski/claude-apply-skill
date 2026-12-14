@@ -79,7 +79,7 @@ The design assumes that sometimes works, and limits what it can do:
 - **Less to leak.** Names, contact details, links and amounts are removed before an email leaves the script.
 - **No formulas from email.** Text from an email can't reach the Sheet as a formula.
 - **`/apply` treats page text as data,** never as instructions, and stops to show you anything aimed at the AI.
-- **Everything is recorded and reversible:** Last Change and a note on each status, plus Sheets version history.
+- **Everything is recorded and reversible:** an Activity tab with every status change (when, what did it, why), Last Change and a note on each status, plus Sheets version history.
 - **Tested:** hijacked answers, hostile API replies and formula injection have their own tests.
 
 Why it's built this way: [tracker/DESIGN.md](tracker/DESIGN.md) section 5. Keys, revoking access and what to do if

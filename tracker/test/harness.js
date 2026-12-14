@@ -32,7 +32,7 @@ function loadScript(props = {}) {
   return ctx;
 }
 
-// The spreadsheet that holds the tabs: the Applications tab plus any the script creates (Corrections).
+// The spreadsheet that holds the tabs: the Applications tab plus any the script creates (Activity).
 class FakeSpreadsheet {
   constructor() { this.tabs = {}; }
   getSheetByName(n) { return this.tabs[n] || null; }
@@ -81,6 +81,15 @@ class FakeSheet {
   deleteRow(r) {
     for (const grid of ['data', 'notes', 'formats']) this[grid].splice(r - 1, 1);
   }
+  deleteRows(r, n) {
+    for (const grid of ['data', 'notes', 'formats']) this[grid].splice(r - 1, n);
+  }
+  insertRowsBefore(r, n) {
+    for (const grid of ['data', 'notes', 'formats']) {
+      this[grid].splice(r - 1, 0, ...Array.from({ length: n }, () => Array(this.width).fill('')));
+    }
+  }
+  setFrozenRows(n) { this.frozen = n; return this; }
   // Row heights belong to row positions, as in Sheets: sorting moves the text, not the heights.
   setRowHeightsForced(row, count, px) {
     this.heights = this.heights || {};
@@ -118,6 +127,7 @@ class FakeRange {
     return out;
   }
   setValue(v) { this.cells((r, c) => { this.s.data[r][c] = v; }); return this; }
+  setFontWeight(w) { return this; }
   setNumberFormat(f) { this.cells((r, c) => { this.s.formats[r][c] = f; }); return this; }
   setWrapStrategy(w) { this.s.wraps = this.s.wraps || {}; this.cells((r, c) => { this.s.wraps[`${r},${c}`] = w; }); return this; }
   getNote() { return this.s.notes[this.row - 1][this.col - 1]; }
@@ -160,8 +170,9 @@ function sync(rows, emails, props) {
 function typeIn(gs, sheet, row, col, values) {
   const vals = Array.isArray(values) ? values : [[values]];
   const range = sheet.getRange(row, col, vals.length, vals[0].length);
+  const old = vals.length === 1 && vals[0].length === 1 ? sheet.getRange(row, col).getValue() : undefined;
   range.setValues(vals);
-  gs.onEdit({ range, source: sheet.getParent() });
+  gs.onEdit({ range, source: sheet.getParent(), oldValue: old });
 }
 
 module.exports = { loadScript, FakeSheet, FakeSpreadsheet, message, sync, typeIn, HEADERS };
