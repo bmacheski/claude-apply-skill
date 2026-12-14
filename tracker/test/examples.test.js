@@ -391,3 +391,57 @@ test('eval: no email is recorded wrong without being flagged', () => {
   assert.ok(wrong, 'eval summary not found');
   assert.equal(Number(wrong[1]), 0, out.split('\n').filter((l) => /^WRONG|^\s+(company|role|status)/.test(l)).join('\n'));
 });
+
+test('a confirmation with "if you are not selected" / "unfortunately unable to respond" boilerplate stays Applied', () => {
+  const { sheet } = sync([
+    ['12/12/2026', 'Northgate Legal', 'Applied AI Analyst', 'Applied', 'https://example.com/job'],
+  ], [{
+    from: 'Northgate Legal Workday Alert <northgate@myworkday.example>',
+    subject: 'Application Received for Applied AI Analyst',
+    body: 'Thank you for applying to Northgate Legal. We have received your application for the Applied AI Analyst position.\n\n'
+      + 'Due to the high volume of applications, we are unfortunately unable to respond to every applicant individually. '
+      + 'If you are not selected for an interview, we will keep your resume on file. '
+      + 'Unfortunately, we cannot provide status updates by phone.',
+  }]);
+  assert.equal(sheet.rows()[0].Status, 'Applied');
+});
+
+test('a Workday confirmation listing "you will receive an email if you are no longer being considered" stays Applied', () => {
+  const { sheet } = sync([
+    ['12/12/2026', 'Northgate Legal', 'Applied AI Analyst', 'Applied', 'https://example.com/job'],
+  ], [{
+    from: 'Northgate Workday Alert <ngl@myworkday.example>',
+    subject: 'Application Received for Applied AI Analyst',
+    body: 'Dear Sam,\n\nThank you for applying to the position of Applied AI Analyst at Northgate Legal. We appreciate your interest.\n\n'
+      + 'Here is what you can expect from here:\n\n'
+      + '- If selected to move forward in the process for this or any other position, a recruiter will contact you directly\n\n'
+      + '- You can check the status of your application at any time in your candidate profile\n\n'
+      + '- You will receive an email if you are no longer being considered for the position(s) to which you applied\n\n'
+      + 'Thank you again for your interest in joining our Firm.',
+  }]);
+  assert.equal(sheet.rows()[0].Status, 'Applied');
+});
+
+test('a rejection worded "you are no longer being considered" is still Rejected', () => {
+  const { sheet } = sync([
+    ['12/12/2026', 'Northgate Legal', 'Applied AI Analyst', 'Applied', 'https://example.com/job'],
+  ], [{
+    from: 'Northgate Workday Alert <ngl@myworkday.example>',
+    subject: 'Update on your application',
+    body: 'Dear Sam,\n\nAfter careful review, you are no longer being considered for the Applied AI Analyst position. '
+      + 'If you have questions, please reply to this email.',
+  }]);
+  assert.equal(sheet.rows()[0].Status, 'Rejected');
+});
+
+test('a real rejection that also has conditional boilerplate is still Rejected', () => {
+  const { sheet } = sync([
+    ['12/12/2026', 'Northgate Legal', 'Applied AI Analyst', 'Applied', 'https://example.com/job'],
+  ], [{
+    from: 'Northgate Legal Recruiting <jobs@northgate.example>',
+    subject: 'Your application to Northgate Legal',
+    body: 'Thank you for your interest. Unfortunately, we have decided to move forward with other candidates. '
+      + 'If a future role matches your background, we will reach out.',
+  }]);
+  assert.equal(sheet.rows()[0].Status, 'Rejected');
+});

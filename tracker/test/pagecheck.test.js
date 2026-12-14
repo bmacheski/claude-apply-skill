@@ -53,6 +53,25 @@ test('removal wording the reader sees is still removed', () => {
   assert.equal(r.state, 'removed');
 });
 
+// Phenom career sites ship a hidden "has been filled" block on every job page, live or not.
+function judgeAt(link, html, code = 200) {
+  const gs = loadScript();
+  gs.UrlFetchApp = { fetch: () => ({ getResponseCode: () => code, getContentText: () => html, getHeaders: () => ({}) }) };
+  return gs.postingState(link);
+}
+const PHENOM = 'https://careers.harborline.example/us/en/job/DATA0042/Data-Analyst';
+const phenom = (data) => page("<div class=\"ph-hidden\">We're sorry… the job you are trying to apply for has been filled.</div>",
+  '<script>phApp.ddo = {"jobDetail":{"data":{"job":' + data + '}}};</script><script src="https://cdn.phenompeople.com/x.js"></script>');
+
+test("a live Phenom job page is live despite its hidden 'has been filled' block", () => {
+  assert.equal(judgeAt(PHENOM, phenom('{"jobId":"DATA0042","title":"Data Analyst"}')), 'live');
+});
+
+test('a Phenom page without its job in the data is unknown, and its 410 is removed', () => {
+  assert.equal(judgeAt(PHENOM, phenom('{}')), 'unknown');
+  assert.equal(judgeAt(PHENOM, '', 410), 'removed');
+});
+
 test('a page with no job text on it is unreadable, not live', () => {
   const shell = page('<a href="/">Careers Home</a><div id="root"></div><footer>© Harborline</footer>',
     '<script>window.i18n={"notFound":"This job may be no longer available"}</script>');
