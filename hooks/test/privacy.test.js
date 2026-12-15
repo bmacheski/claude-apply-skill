@@ -21,6 +21,14 @@ test('profile details and tracker companies are found; allowed terms are not', (
   assert.deepEqual(findPrivate('Harborlines and fenwickanalytics', terms), []);  // whole names only
 });
 
+test('a branch name with a private term is caught, as the pre-push hook splits it', () => {
+  const terms = loadTerms(dir, okTerms(''));
+  const words = (branch) => branch.replace(/[\/_-]/g, ' ');
+  assert.ok(findPrivate(words('audit-fix-ignore-robin-mail'), terms).length > 0);
+  assert.ok(findPrivate(words('audit-fix-harborline_dates'), terms).length > 0);
+  assert.deepEqual(findPrivate(words('audit-fix-ignore-own-mail'), terms), []);
+});
+
 test('PRIVATE_OK lets only the named term through', () => {
   const terms = loadTerms(dir, okTerms('harborline'));
   assert.deepEqual(findPrivate('Harborline', terms), []);
