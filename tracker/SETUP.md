@@ -9,6 +9,32 @@ which is gitignored).
   the confirmation page; you can also just tell it).
 - The Apps Script below updates statuses from job emails hourly on weekdays; after each email sync it checks a small batch of Posting Links (6 per run, at most 2 per job site, each link once a day) and marks taken-down jobs "Posting removed". If the Sheet has a **Posting Check** column (column M; type the header yourself on an existing Sheet), each check writes its time and result there: `live`, `removed`, `unknown` (the site blocked the check or gave no clear answer), or `can't tell` (the page loads but shows no job text, as with apply-only forms and pages built by JavaScript); the last two are retried the next day. Only what the page shows a reader counts: the reCAPTCHA on an apply form, a CDN's background bot-check script and "job not found" messages kept in a page's scripts are ignored. LinkedIn links read "not checked", since LinkedIn is never fetched. The column only shows results; clearing or editing it doesn't change which links are checked. There is no web app and no public URL.
 
+## From a blank slate
+Everything, in order. **You** marks steps only you can do (sign-ins, approvals, keys); Claude Code can do the rest
+if you ask it to set things up from this file.
+
+1. **You:** install Claude Code with the Claude in Chrome extension, and connect the **Google Sheets** connector on
+   claude.ai (Settings → Connectors).
+2. **You:** fork or clone this repo to `~/.claude/skills/apply`. Then Claude: `git config core.hooksPath hooks`, and
+   add `hooks/check-public-text.js` to `~/.claude/settings.json` (see the README's Privacy section).
+3. **You:** copy `profile.example.md` to `profile.md` and fill it in (Claude can help from your resume).
+4. **You:** create an empty Google Sheet named **Job Applications** and put its ID in `profile.md`.
+5. **You, then Claude:** install the script ([section 1](#1-install-the-script)). You open the Sheet's Apps Script
+   editor and approve permissions when **setup** runs; Claude can push `Code.gs` with clasp once you've signed in to
+   clasp. `setup` adds the Applications tab with its headers, the Jobs label and the hourly trigger. The Activity tab
+   appears with the first status change; the audit adds its Check column.
+6. **You:** add the script properties: at least `MY_INFO`, and `ANTHROPIC_API_KEY` if you want the script to ask
+   Claude about unclear emails (recommended).
+7. **No API key?** Claude creates the review task from [`tasks/review-emails.md`](../tasks/review-emails.md); you set
+   its permission mode to **Manual**.
+8. **The audit (optional):**
+   - **You:** install the Claude GitHub App on your copy of the repo only, and turn on **Settings → Actions → General →
+     Allow GitHub Actions to create and approve pull requests**.
+   - Claude creates the cloud task from [`tasks/audit-activity.md`](../tasks/audit-activity.md), with only the Google
+     Sheets connector. See [tasks/README.md](../tasks/README.md).
+9. Claude: `cd tracker && npm install && npm test && npm run eval` to confirm everything passes.
+10. Apply to a job: `/apply <url>`.
+
 ## 1. Install the script
 1. Open the Sheet → **Extensions → Apps Script**.
 2. Replace everything in `Code` with all of `Code.gs`. Save.
@@ -157,7 +183,7 @@ Errors show in the script's Executions log; rows Claude can't answer are marked 
 to stop calling the API.
 
 ### Without an API key: the scheduled task
-The scheduled task **"Job tracker: review saved emails"** in the Claude desktop app (weekdays around 6:10 PM; it uses
+The scheduled task **"Job tracker: review saved emails"** (its instructions: [`tasks/review-emails.md`](../tasks/review-emails.md)) in the Claude desktop app (weekdays around 6:10 PM; it uses
 your Claude plan, no API credits) reads those cells through the Sheets connector and writes its answers into
 **Review Answer** (column L); the script checks and applies them at its next hourly run. It runs only while the app is
 open and the computer is on; a missed run happens at next launch. You can also start it any time with **Run now** in
@@ -227,12 +253,13 @@ node audit/run.js activity.json [--applications applications.json] [--me "First 
 `--all`, only lines with an empty **Check** column (H) are checked. It prints JSON: `flags`, `corrected`,
 `unflagged` and `stats`.
 
-A scheduled Claude task runs this on weekday evenings while your computer is on: it writes `✓` or `⚠ reason` to each
-line's Check cell, reads the lines no rule settled to ask whether the change follows from its Why, and, for a bug in
-`Code.gs` it can reproduce in a test, opens a PR with the test and the fix. It never merges or deploys; you review
-the PR as usual. The checks stay out of the Apps Script on purpose, to keep it small.
+A Claude **cloud** scheduled task runs this on weekday evenings, with your computer on or off (its instructions:
+[`tasks/audit-activity.md`](../tasks/audit-activity.md)). It writes `✓` or `⚠ reason` to each line's Check cell, reads
+the lines no rule settled to ask whether the change follows from its Why, and, for a bug in `Code.gs` it can reproduce
+in a test, pushes the test and the fix to an `audit-fix-*` branch. It never merges or deploys; you review the PR as
+usual. The checks stay out of the Apps Script on purpose, to keep it small.
 
-It can run as a Claude **cloud** scheduled task, so it works with your computer off. The cloud task gets only the
+How it's set up: the cloud task gets only the
 Google Sheets connector and this repo, through the Claude GitHub App installed on this repo alone. Its
 instructions (private to your account) hold the personal details and hand-added terms the privacy check needs; each
 run writes them to the gitignored `profile.md` and `private-terms.txt` in its own sandbox and rebuilds the tracker
