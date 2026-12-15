@@ -50,6 +50,7 @@ tracker/
   test/               Node tests for Code.gs, with fake Sheets and Gmail
   audit/              fixed rules that spot likely mistakes in the Activity tab
   eval/               labeled emails (made-up names) and a scorer for the email parser
+tasks/                instructions for the two Claude scheduled tasks (templates; your details stay out)
 docs/                 the README diagram (tracker-flow.js draws both SVGs)
 hooks/                privacy checks: commits, commit messages and branch names, plus PR text via a Claude Code hook
 .github/              workflows (tests on every PR; PRs for the audit's audit-fix-* branches) and the PR template
@@ -60,7 +61,7 @@ CLAUDE.md             rules for agents working in this repo
 
 1. Put this folder at `~/.claude/skills/apply`.
 2. Copy `profile.example.md` to `profile.md` and fill it in, including your tracker Sheet's IDs.
-3. Install the tracker: see [tracker/SETUP.md](tracker/SETUP.md).
+3. Install the tracker: see [tracker/SETUP.md](tracker/SETUP.md), which starts with a from-scratch checklist.
 4. In Claude Code, run `/apply` with a job application open in Chrome, or `/apply <url>`.
 
 Needs Claude Code with the Claude in Chrome extension and the Google Sheets connector.
