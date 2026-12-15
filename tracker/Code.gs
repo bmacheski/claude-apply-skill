@@ -1107,6 +1107,9 @@ function handleMessage(sheet, m) {
     newRow[COL['Last Update'] - 1] = dayOnly(m.getDate());
     sheet.appendRow(newRow);
     var added = sheet.getLastRow();
+    // appendRow reuses a row whose values were deleted (the Delete key), and its notes stay behind:
+    // clear them so the new row doesn't inherit another job's history.
+    sheet.getRange(added, 1, 1, sheet.getLastColumn()).clearNote();
     if (COL['Date Applied']) sheet.getRange(added, COL['Date Applied']).setNumberFormat(DATE_FORMAT);
     sheet.getRange(added, COL['Last Update']).setNumberFormat(UPDATE_FORMAT);
     recordChange(sheet, added, status, emailWhy(m) + ' [new row' + (needsHelp && COL['Review Text'] ? ', saved for review' : '') + dateNote + ']');

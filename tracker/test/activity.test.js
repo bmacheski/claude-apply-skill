@@ -106,3 +106,23 @@ test('text from an email cannot become a formula in the log', () => {
   gs.markRemoved(sheet, 2, 'posting check (x): page returned HTTP 404');
   assert.equal(activity(sheet)[0].Company, 'IMPORTDATA("https://x")');
 });
+
+// Deleting a row's values (the Delete key) leaves its notes behind, and appendRow writes the next new row
+// into that emptied row. The new row must not inherit the old row's history.
+test('a new row written into a cleared row starts with no old notes', () => {
+  const { sheet, gs } = sync([APPLIED], [ACK]);
+  const last = sheet.getLastRow();
+  sheet.getRange(last, 1, 1, sheet.getLastColumn()).setValues([Array(sheet.getLastColumn()).fill('')]);
+  gs.handleMessage(sheet, require('./harness').message({
+    from: 'Brenvik Recruiting Team <jobs@brenvik.example>',
+    subject: 'Brenvik Application Update',
+    body: 'Thank you for your interest in the Data Engineer position with Brenvik. We have decided to move forward with other candidates.',
+    date: new Date(2026, 11, 5, 9, 30),
+  }));
+  const row = sheet.rows().findIndex((r) => r.Company === 'Brenvik') + 2;
+  assert.ok(row >= 2);
+  const statusNote = sheet.getRange(row, gs.COL.Status).getNote();
+  assert.doesNotMatch(statusNote, /Halvorsen/);
+  assert.equal(statusNote.split('\n').length, 1);
+  assert.doesNotMatch(sheet.getRange(row, gs.COL.Company).getNote(), /Halvorsen/);
+});

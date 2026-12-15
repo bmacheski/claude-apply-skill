@@ -72,7 +72,17 @@ class FakeSheet {
   clear() { this.data = []; this.notes = []; this.formats = []; this.width = 0; return this; }
   getLastRow() { return this.data.length; }
   getLastColumn() { return this.width; }
+  // As in Sheets, appendRow writes after the last row with a value: a row whose values were cleared
+  // (the Delete key) is reused, and any notes left on it stay put.
   appendRow(r) {
+    const filled = (row) => row.some((v) => v !== '' && v !== null && v !== undefined);
+    let at = this.data.length;
+    while (at > 1 && !filled(this.data[at - 1])) at--;
+    if (at < this.data.length) {
+      this.data[at] = this.pad(r);
+      this.ensure(at, this.width - 1);
+      return;
+    }
     this.data.push(this.pad(r));
     this.notes.push(this.data[0].map(() => ''));
     this.formats.push(this.data[0].map(() => ''));
@@ -132,6 +142,7 @@ class FakeRange {
   setWrapStrategy(w) { this.s.wraps = this.s.wraps || {}; this.cells((r, c) => { this.s.wraps[`${r},${c}`] = w; }); return this; }
   getNote() { return this.s.notes[this.row - 1][this.col - 1]; }
   setNote(n) { this.s.notes[this.row - 1][this.col - 1] = n; return this; }
+  clearNote() { this.cells((r, c) => { this.s.notes[r][c] = ''; }); return this; }
   sort({ column, ascending }) {
     const start = this.row - 1, end = start + this.nr;
     const idx = [];
