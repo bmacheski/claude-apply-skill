@@ -230,8 +230,16 @@ node audit/run.js activity.json [--applications applications.json] [--me "First 
 A scheduled Claude task runs this on weekday evenings while your computer is on: it writes `✓` or `⚠ reason` to each
 line's Check cell, reads the lines no rule settled to ask whether the change follows from its Why, and, for a bug in
 `Code.gs` it can reproduce in a test, opens a PR with the test and the fix. It never merges or deploys; you review
-the PR as usual. It runs on your computer because a PR must pass the privacy check, which needs your local
-`private-terms.txt`. The checks stay out of the Apps Script on purpose, to keep it small. Activity text
+the PR as usual. The checks stay out of the Apps Script on purpose, to keep it small.
+
+It can run as a Claude **cloud** scheduled task, so it works with your computer off. The cloud task gets only the
+Google Sheets connector and this repo, through the Claude GitHub App installed on this repo alone. Its
+instructions (private to your account) hold the personal details and hand-added terms the privacy check needs; each
+run writes them to the gitignored `profile.md` and `private-terms.txt` in its own sandbox and rebuilds the tracker
+terms from the Sheet before committing. A cloud session can push branches but not open pull requests, so it pushes
+fixes to `audit-fix-*` branches and the **Open audit fix PRs** workflow (`.github/workflows/audit-pr.yml`) opens the
+PR from the branch's latest commit. That workflow reads nothing but the repo. Turn on **Settings → Actions →
+General → Allow GitHub Actions to create and approve pull requests** for it to work; it never merges. Activity text
 comes from strangers' emails, so the task treats it as data and marks any line that reads like instructions.
 
 ## Tests
