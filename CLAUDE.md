@@ -22,7 +22,7 @@ Tests, eval cases and examples use made-up companies and people (Harborline, Fen
    `git config core.hooksPath hooks`.
 
 ## When a check blocks you
-The commit hooks (`hooks/pre-commit`, `hooks/commit-msg`) and the Claude Code hook (`hooks/check-public-text.js`,
+The git hooks (`hooks/pre-commit`, `hooks/commit-msg`, `hooks/pre-push` for branch names) and the Claude Code hook (`hooks/check-public-text.js`,
 for `gh` commands and `git push`) stop anything that matches a private term.
 - **Reword it.** Use a made-up name or general wording. This is almost always the answer.
 - **Never** use `git commit --no-verify` or any other way around the checks.
