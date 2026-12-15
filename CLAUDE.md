@@ -32,4 +32,9 @@ for `gh` commands and `git push`) stop anything that matches a private term.
 
 ## Other rules
 - Work on a branch and open a PR; merge or deploy (`clasp push`) only when the user says so for that PR.
+- **Keep the docs current in the same PR.** Every PR that changes behavior, setup, files or rules updates the docs
+  it affects: `README.md` (what it does, layout, security, privacy), `tracker/SETUP.md` (install and use),
+  `tracker/DESIGN.md` (why), and this file (rules). Check each one against the change before opening the PR, and say
+  in the PR description which docs changed, or "Docs: none needed" and why. For a branch the audit workflow turns
+  into a PR, that line goes in the commit message body, since the PR description is made from it.
 - Tests: `cd tracker && npm test` and `npm run eval` (wrong must stay 0); `node --test "hooks/test/*.test.js"`.

@@ -18,6 +18,11 @@ Sheet of every application up to date from your email.
   - sends emails it can't work out, with personal details removed, to Claude for an answer: through the Claude API with
     no tools (when an API key is set), or a scheduled Claude task otherwise. Claude never reads Gmail; the script checks
     every answer before applying it.
+- **The Activity audit** checks the tracker's own work. A Claude cloud scheduled task runs on weekday evenings, even
+  with your computer off. It runs fixed rules (`tracker/audit/`) on new lines in the Activity tab, reads the rest, and
+  marks each line in a Check column: ✓, ⚠ with the reason, or ✓ corrected later. For a script bug it can reproduce,
+  it pushes a test and fix to an `audit-fix-*` branch, and a workflow opens the PR. Nothing is merged or deployed
+  without you.
 
 <!-- Drawn by docs/tracker-flow.js: edit it, then run node docs/tracker-flow.js -->
 <picture>
@@ -43,10 +48,11 @@ tracker/
   SETUP.md            install and use: script, Jobs label, clasp, tests, eval
   DESIGN.md           why it's built this way
   test/               Node tests for Code.gs, with fake Sheets and Gmail
-  audit/              fixed checks that spot likely mistakes in the Activity tab
+  audit/              fixed rules that spot likely mistakes in the Activity tab
   eval/               labeled emails (made-up names) and a scorer for the email parser
 docs/                 the README diagram (tracker-flow.js draws both SVGs)
-hooks/                privacy checks: commits, plus PR text and pushes via a Claude Code hook
+hooks/                privacy checks: commits, commit messages and branch names, plus PR text via a Claude Code hook
+.github/              workflows (tests on every PR; PRs for the audit's audit-fix-* branches) and the PR template
 CLAUDE.md             rules for agents working in this repo
 ```
 
@@ -81,6 +87,8 @@ The design assumes that sometimes works, and limits what it can do:
 - **No formulas from email.** Text from an email can't reach the Sheet as a formula.
 - **`/apply` treats page text as data,** never as instructions, and stops to show you anything aimed at the AI.
 - **Everything is recorded and reversible:** an Activity tab with every status change (when, what did it, why), Last Change and a note on each status, plus Sheets version history.
+- **The audit can't change your data.** It writes only the Activity tab's Check column, and reaches GitHub only
+  through branches and commits that pass the privacy checks. It never merges or deploys.
 - **Tested:** hijacked answers, hostile API replies and formula injection have their own tests.
 
 Why it's built this way: [tracker/DESIGN.md](tracker/DESIGN.md) section 5. Keys, revoking access and what to do if
@@ -90,11 +98,14 @@ something looks wrong: [tracker/SETUP.md](tracker/SETUP.md#security).
 
 Your profile, the Apps Script project ID and the private-terms list are gitignored. `hooks/pre-commit` and
 `hooks/commit-msg` block any commit that adds your personal details, the name of a company you've applied to or a
-long job title from your tracker; turn them on once per clone with `git config core.hooksPath hooks`. All companies,
+long job title from your tracker, and `hooks/pre-push` blocks a branch name that does; turn them on once per clone
+with `git config core.hooksPath hooks`. The cloud audit task writes those private files into its own sandbox each run,
+from its instructions (private to your account), so the same checks apply to its commits and branches. All companies,
 people, job titles and links in the tests and eval are made up.
 
-Text that reaches GitHub without a commit (PR titles and descriptions, comments, issues, branch names) is checked by
-`hooks/check-public-text.js`, a Claude Code hook. Add it once to `~/.claude/settings.json`, with your own path:
+Text that reaches GitHub without a commit (PR titles and descriptions, comments, issues) is checked by
+`hooks/check-public-text.js`, a Claude Code hook, when Claude sends it from your computer. Audit PRs are opened by
+a workflow from the branch's latest commit message, which `hooks/commit-msg` already checked. Add it once to `~/.claude/settings.json`, with your own path:
 
 ```json
 "hooks": {
