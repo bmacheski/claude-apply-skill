@@ -43,6 +43,7 @@ tracker/
   SETUP.md            install and use: script, Jobs label, clasp, tests, eval
   DESIGN.md           why it's built this way
   test/               Node tests for Code.gs, with fake Sheets and Gmail
+  audit/              runs the Activity checks (Audit in Code.gs) in Node
   eval/               labeled emails (made-up names) and a scorer for the email parser
 docs/                 the README diagram (tracker-flow.js draws both SVGs)
 hooks/                privacy checks: commits, plus PR text and pushes via a Claude Code hook

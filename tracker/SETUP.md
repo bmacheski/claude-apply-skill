@@ -204,6 +204,39 @@ An older install has a **Corrections** tab: nothing writes to it any more, and y
 **Use the log:** every few weeks, turn new corrections (By "you", with an email) into made-up cases in `eval/emails.json` and
 `test/examples.test.js`, then fix `Code.gs` for them.
 
+## Checking the log for mistakes (audit)
+The script changes statuses on its own, so it can get one wrong. At the end of each hourly sync it checks the Activity
+tab for lines that are probably mistakes and marks them in a **Check** column (H), which it adds. It uses plain rules,
+no AI (`Audit` in `Code.gs`, tested in `test/audit.test.js`), so this runs in Google even with your computer off:
+
+| Rule | What it catches |
+|---|---|
+| `same-status` | a change from a status to the same status ("Rejected → Rejected"): the row likely carried another job's history |
+| `confirmation-as-rejection` | Rejected from an email whose subject only confirms the application |
+| `other-company` | the email's subject or sender names a different company than the row |
+| `from-me` | an email you sent, read as one from an employer (pass your name with `--me`) |
+| `duplicate-role` | a new row whose title another company already has, when its email doesn't name this company |
+
+A flagged line gets `⚠ rule: reason`. A line that was later put back by you or Claude ("Rejected → Applied") gets
+`✓ corrected later`, so the tab also shows how often the script gets one wrong. Lines no rule flags stay blank.
+For `from-me`, your names come from the `MY_INFO` script property. The script only writes the Check column.
+
+The same rules run in Node, for the Claude task below or by hand:
+
+```
+node audit/run.js activity.json [--applications applications.json] [--me "First Last"] [--all]
+```
+
+`activity.json` is the Activity tab's values (header first), as the Sheets connector returns them. Without
+`--all`, only lines with an empty **Check** column (H) are checked. It prints JSON: `flags`, `corrected`,
+`unflagged` and `stats`.
+
+A scheduled Claude task can take it further: it reads the lines no rule settled and asks whether each change follows
+from its Why (writing `✓` or `⚠ review: reason`), and, for a flagged bug in `Code.gs` it can reproduce in a test,
+opens a PR with the test and the fix. It runs on your computer, because a PR must pass the privacy check, which needs
+your local `private-terms.txt`. It never merges or deploys; you review the PR as usual. Activity text
+comes from strangers' emails, so the task treats it as data and marks any line that reads like instructions.
+
 ## Tests
 `Code.gs` runs in Node with stand-ins for Gmail and the Sheet, so the email parsing can be tested without Google.
 From this folder: `npm install` once, then `npm test`.
