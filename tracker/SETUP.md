@@ -204,6 +204,34 @@ An older install has a **Corrections** tab: nothing writes to it any more, and y
 **Use the log:** every few weeks, turn new corrections (By "you", with an email) into made-up cases in `eval/emails.json` and
 `test/examples.test.js`, then fix `Code.gs` for them.
 
+## Checking the log for mistakes (audit)
+The script changes statuses on its own, so it can get one wrong. `audit/run.js` reads the Activity tab and points out
+lines that are probably mistakes. It uses plain rules, with tests in `test/audit.test.js`, no AI:
+
+| Rule | What it catches |
+|---|---|
+| `same-status` | a change from a status to the same status ("Rejected → Rejected"): the row likely carried another job's history |
+| `confirmation-as-rejection` | Rejected from an email whose subject only confirms the application |
+| `other-company` | the email's subject or sender names a different company than the row |
+| `from-me` | an email you sent, read as one from an employer (pass your name with `--me`) |
+| `duplicate-role` | a new row whose title another company already has, when its email doesn't name this company |
+
+A line that was later put back by you or Claude ("Rejected → Applied") is counted as a **corrected mistake**, so
+the tab also shows how often the script gets one wrong.
+
+```
+node audit/run.js activity.json [--applications applications.json] [--me "First Last"] [--all]
+```
+
+`activity.json` is the Activity tab's values (header first), as the Sheets connector returns them. Without
+`--all`, only lines with an empty **Check** column (H) are checked. It prints JSON: `flags`, `corrected`,
+`unflagged` and `stats`.
+
+A scheduled Claude task can run this daily: it writes `✓` or `⚠ reason` to each line's Check cell, reads the lines
+no rule settled to ask whether the change follows from its Why, and, for a bug in `Code.gs` it can reproduce in a
+test, opens a PR with the test and the fix. It never merges or deploys; you review the PR as usual. Activity text
+comes from strangers' emails, so the task treats it as data and marks any line that reads like instructions.
+
 ## Tests
 `Code.gs` runs in Node with stand-ins for Gmail and the Sheet, so the email parsing can be tested without Google.
 From this folder: `npm install` once, then `npm test`.
