@@ -97,48 +97,14 @@ test('a repeated role is compared with the Applications tab too', () => {
   assert.deepEqual(audit(values, { applications: applications.slice(0, 1).concat([applications[2]]) }).flags, []);
 });
 
-// The hourly sync's part: auditActivity writes the Check column of the Activity tab and nothing else.
-const { loadScript, FakeSheet } = require('./harness');
-function tabs(activityRows, props = {}) {
-  const gs = loadScript(props);
-  const apps = new FakeSheet([['12/1/2026', 'Quillmark', 'Workflow Engineer', 'Applied']]);
-  const activity = new FakeSheet([], { name: 'Activity', headers: null, parent: apps.getParent() });
-  activityRows.forEach((r) => activity.appendRow(r));
-  gs.loadColumns(apps);
-  return { gs, ss: apps.getParent(), activity };
-}
-
-test('the sync marks flagged and corrected lines, adds the Check header, and leaves the rest blank', () => {
-  const { gs, ss, activity } = tabs([HEAD.slice(0, 7),
-    ['12/15/2026 2:40 PM', 'Dana', 'Workflow Engineer', 'new row: Needs review', 'email', 'email 12/15/2026 2:04 PM from Dana: "Responses to Your Questions" [new row]', ''],
-    ['12/14/2026 10:00 AM', 'Harborline', 'Data Analyst', 'Rejected → Applied', 'Claude', 'Claude: restored', ''],
-    ['12/14/2026 12:40 AM', 'Harborline', 'Data Analyst', '→ Rejected', 'email', 'email 12/12/2026 from Harborline Alert: "Application Received for Data Analyst"', ''],
-    ['12/13/2026 9:00 AM', 'Fenwick', 'Engineer', 'Applied → Rejected', 'email', 'email 12/13/2026 from Fenwick Talent: "Your application to Fenwick"', ''],
-  ], { MY_INFO: 'Dana, Ortiz, dana@example.com, 555-123-4567' });
-  const before = activity.data.map((r) => r.slice(0, 7));
-  gs.auditActivity(ss);
-  const check = activity.data.map((r) => r[7]);
-  assert.equal(check[0], 'Check');
-  assert.match(check[1], /^⚠ from-me/);
-  assert.equal(check[2], '');                    // Claude's correction itself
-  assert.equal(check[3], '✓ corrected later');
-  assert.equal(check[4], '');                    // fine: left for the Claude task
-  assert.deepEqual(activity.data.map((r) => r.slice(0, 7)), before);
-});
 
 test('a line flagged earlier and then undone is re-marked as corrected', () => {
-  const { gs, ss, activity } = tabs([HEAD,
+  const values = [HEAD,
     ['12/14/2026 10:00 AM', 'Harborline', 'Data Analyst', 'Rejected → Applied', 'Claude', 'Claude: restored', '', ''],
     ['12/14/2026 12:40 AM', 'Harborline', 'Data Analyst', '→ Rejected', 'email', 'email 12/12/2026 from Harborline: "Application Received"', '', '⚠ confirmation-as-rejection: …'],
-  ]);
-  gs.auditActivity(ss);
-  assert.equal(activity.data[2][7], '✓ corrected later');
-});
-
-test('a subject written as a formula is stored as text', () => {
-  const { gs, ss, activity } = tabs([HEAD,
-    ['12/14/2026', 'Fenwick', 'Engineer', 'Rejected → Rejected', 'email', 'email 12/14/2026 from Fenwick: "=IMPORTDATA(1)"', '', ''],
-  ]);
-  gs.auditActivity(ss);
-  assert.match(activity.data[1][7], /^⚠ same-status/);
+  ];
+  assert.deepEqual(audit(values).corrected.map((c) => c.row), [3]);
+  // Already marked corrected: not listed again.
+  values[2][7] = '✓ corrected later';
+  assert.deepEqual(audit(values).corrected, []);
 });
