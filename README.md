@@ -52,7 +52,7 @@ tracker/
   eval/               labeled emails (made-up names) and a scorer for the email parser
 docs/                 the README diagram (tracker-flow.js draws both SVGs)
 hooks/                privacy checks: commits, commit messages and branch names, plus PR text via a Claude Code hook
-.github/workflows/    tests on every PR; opens PRs for the audit's audit-fix-* branches
+.github/              workflows (tests on every PR; PRs for the audit's audit-fix-* branches) and the PR template
 CLAUDE.md             rules for agents working in this repo
 ```
 
