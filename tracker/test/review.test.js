@@ -186,3 +186,23 @@ test('Last Change is clipped to its column when the script writes it (a status c
   assert.equal(sheet.wraps[`1,${HEADERS.indexOf('Last Change')}`], 'CLIP');  // row 2, Last Change (0-based indexes)
   assert.equal(sheet.heights[2], 21);
 });
+
+test('a message you sent yourself in a labeled thread adds no row', () => {
+  const props = { MY_INFO: 'Sam, Rivera, sam.rivera@example.com' };
+  const { sheet } = sync([], [{
+    from: 'Sam Rivera <sam.rivera@example.com>',
+    subject: 'Data Analyst role: answers to your questions',
+    body: 'Hi, thank you for your interest. Here are my answers about the Data Analyst role.',
+  }], props);
+  assert.equal(sheet.rows().length, 0);
+});
+
+test('mail from a company still adds a row when MY_INFO is set', () => {
+  const props = { MY_INFO: 'Sam, Rivera, sam.rivera@example.com' };
+  const { sheet } = sync([], [{
+    from: 'no-reply@us.greenhouse-mail.io',
+    subject: 'Thank you for applying to Vector360!',
+    body: 'We received your application for the Data Analyst role.',
+  }], props);
+  assert.equal(sheet.rows().length, 1);
+});

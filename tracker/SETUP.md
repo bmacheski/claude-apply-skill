@@ -122,6 +122,7 @@ Volunteer mail is always ignored, even a rejection. Two optional script properti
 `IGNORED_DOMAINS` (sender domains, subdomains included, e.g. a volunteer job site) and `IGNORED_ORGS` (organizations
 you volunteer for, matched by name in the sender or the email, spaced or not: `HarborSTEM` also matches "Harbor STEM").
 They live in the script properties, not `Code.gs`, so the organizations stay out of the repo.
+Mail you sent yourself (a reply in a thread labeled Jobs) is ignored too: the script skips any message from the address in `MY_INFO` or the account it runs as.
 Deleted mail is still picked up for 30 days, until Gmail empties the Trash. Mail in Spam is ignored. When a job is marked Rejected and its Posting Link is empty, the link is set to NA.
 
 Every status the script changes is written to the **Last Change** column (column J): when, and what did it, e.g.
