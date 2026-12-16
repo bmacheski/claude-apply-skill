@@ -24,7 +24,7 @@ Work only through the Google Sheets connector, and only with `get_values` and `u
    Use only the keys `company`, `role`, `status`, `unclear`, with string values. No other text in the cell.
 5. Never write to any cell other than L cells of the rows collected in step 1. Never delete, sort, format or clear anything.
 
-The Apps Script applies the answers at its next hourly run (weekdays): it fills placeholders, moves statuses forward only, merges duplicate rows, and marks anything that fails its checks UNCLEAR for {{FIRST_NAME}}.
+The Apps Script applies the answers at its next hourly run (weekdays): it fills placeholders, moves statuses forward only (except to correct a status the same email set), merges duplicate rows, and marks anything that fails its checks UNCLEAR for {{FIRST_NAME}}.
 
 ## Reply
 End with a short summary: one line per row answered (row number, company, what you answered), plus the sheet link https://docs.google.com/spreadsheets/d/{{SPREADSHEET_ID}}/edit

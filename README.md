@@ -71,7 +71,7 @@ tracker/
   DESIGN.md           why it's built this way
   test/               Node tests for Code.gs, with fake Sheets and Gmail
   audit/              fixed rules that spot likely mistakes in the Activity tab
-  eval/               labeled emails (made-up names) and a scorer for the email parser
+  eval/               labeled emails (made-up names), a scorer, and runs comparing the code with Claude
 tasks/                instructions for the two Claude scheduled tasks (templates; your details stay out)
 docs/                 the README diagram (tracker-flow.js draws both SVGs)
 hooks/                privacy checks: commits, commit messages and branch names, plus PR text via a Claude Code hook
@@ -95,6 +95,7 @@ cd tracker
 npm install
 npm test        # unit and property tests
 npm run eval    # parser accuracy on the labeled emails
+npm run eval:compare   # the code against Claude on the same emails (asks for an API key)
 ```
 
 ## Security
@@ -104,8 +105,8 @@ The design assumes that sometimes works, and limits what it can do:
 
 - **The model that reads email has no tools.** The script calls the Claude API with no tools or connectors, so a
   hijacked model can only return text. It can't reach the Sheet, Gmail, files or anything else.
-- **Code checks every answer before anything changes.** Fixed statuses only, moved forward only; company and role
-  must appear in that email; one row per answer; at most 20 rows a run. Anything that fails is flagged for you.
+- **Code checks every answer before anything changes.** Fixed statuses only, moved forward only (except to correct
+  a status that same email set); company and role must appear in that email; one row per answer; at most 20 rows a run. Anything that fails is flagged for you.
 - **Less to leak.** Names, contact details, links and amounts are removed before an email leaves the script.
 - **No formulas from email.** Text from an email can't reach the Sheet as a formula.
 - **`/apply` treats page text as data,** never as instructions, and stops to show you anything aimed at the AI.
