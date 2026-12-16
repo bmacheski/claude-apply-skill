@@ -108,3 +108,19 @@ test('a line flagged earlier and then undone is re-marked as corrected', () => {
   values[2][7] = '✓ corrected later';
   assert.deepEqual(audit(values).corrected, []);
 });
+
+test('a skipped or no-change email whose subject reads like a rejection or an interview is flagged', () => {
+  const why = (s) => `email 12/16/2026 9:00 AM from Harborline Talent: "${s}"`;
+  assert.deepEqual(rules({ change: 'no change (email read as Applied, status stays Applied)',
+    why: why('Thank you for applying - unfortunately we will not be moving forward') }), ['missed-update']);
+  assert.deepEqual(rules({ company: '', role: '', change: 'skipped (account or unfinished-application email)',
+    why: why('Schedule your interview with Harborline') }), ['missed-update']);
+});
+
+test('a no-change line that fits its email is not flagged', () => {
+  const why = (s) => `email 12/16/2026 9:00 AM from Harborline Talent: "${s}"`;
+  assert.deepEqual(rules({ change: 'no change (email read as Applied, status stays Applied)', why: why('Thank you for applying to Harborline') }), []);
+  assert.deepEqual(rules({ change: 'no change (email read as Rejected, status stays Rejected)', why: why('Unfortunately, an update on your application') }), []);
+  assert.deepEqual(rules({ change: 'no change (email read as Interview?, status stays Interviewing)', why: why('Next steps: schedule your interview') }), []);
+  assert.deepEqual(rules({ company: '', role: '', change: 'skipped (account or unfinished-application email)', why: why('Verify your email address') }), []);
+});

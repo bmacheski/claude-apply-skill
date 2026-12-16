@@ -10,6 +10,10 @@ const CONFIRMATION = /\b(application (received|submitted|confirmation|confirmed)
 // Words that make a confirmation-looking subject a real update after all ("Application received - update").
 const UPDATE_WORDS = /\b(update|status|decision|regarding|unfortunately|not (selected|moving))\b/i;
 
+// Subject wording of a real update, for job emails the sync read but changed nothing for.
+const REJECTION_WORDS = /\b(unfortunately|regret|not (be )?(moving|selected|proceeding|advancing)|other candidates|decided (not to|to (move|pursue|proceed) with))\b/i;
+const INTERVIEW_WORDS = /\b(interview|phone screen|schedule (a|your|time)|next steps|your availability)\b/i;
+
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 // Company words worth matching on: "F-W (Fenwick Works)" -> ["fw", "fenwick", "works"].
 const LEGAL = /^(inc|llc|ltd|corp|co|pa|pc|pllc|the|group|company|and)$/;
@@ -67,6 +71,16 @@ function checkLine(line, { me = [] } = {}) {
     out.push({ rule: 'same-status', reason: `changed from ${from} to ${to}: nothing changed, so the row likely carried another job's history` });
   }
   const email = line.by === 'email' ? parseEmailWhy(line.why) : null;
+  // An email the sync skipped or changed nothing for, whose subject reads like an update it should have acted on.
+  const quiet = String(line.change).match(/^(skipped|no change) \((?:email read as ([^,)]+))?/);
+  if (quiet && email) {
+    const readAs = quiet[2] || '';
+    if (REJECTION_WORDS.test(email.subject) && readAs !== 'Rejected') {
+      out.push({ rule: 'missed-update', reason: `the subject reads like a rejection, but the email ${quiet[1] === 'skipped' ? 'was skipped' : 'changed nothing'}: "${email.subject}"` });
+    } else if (INTERVIEW_WORDS.test(email.subject) && !/^(Interview\?|Interviewing|Rejected)$/.test(readAs)) {
+      out.push({ rule: 'missed-update', reason: `the subject reads like an interview request, but the email ${quiet[1] === 'skipped' ? 'was skipped' : 'changed nothing'}: "${email.subject}"` });
+    }
+  }
   if (email && me.some((n) => norm(n) && (norm(email.sender) === norm(n) || norm(line.company) === norm(n)))) {
     out.push({ rule: 'from-me', reason: `the email is one you sent (${email.sender}), not one from an employer` });
   } else if (email) {
