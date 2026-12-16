@@ -257,3 +257,41 @@ test('"Which job?" matches a role on the sheet when the email omits a parentheti
   assert.deepEqual(out.map((r) => r.Status), ['Applied', 'Applied']);
   assert.match(out[1]['Review Text'], /no application for "Software Engineer"/);
 });
+
+// The script read an acknowledgement's "if there is interest, we will reach out to schedule an interview" as
+// Interview? and saved the email for review. The review answered Applied, but statuses only move forward, so the
+// wrong status stayed and the review cleared the flag: the sheet said Interview? with nothing left to catch it.
+const CONDITIONAL = {
+  from: 'no-reply@us.greenhouse-mail.io', subject: 'Thank you for applying!',
+  body: 'Thank you for your application and interest in Initech!\nWe have received your submission, and our team will review it shortly. If there is an interest in moving forward, we will reach out to schedule an interview!\nThe recruiting team at Initech',
+};
+function answerSaved(sheet, gs, answer) {
+  sheet.getRange(2, gs.COL['Review Answer']).setValue(JSON.stringify(answer));
+  gs.applyReviewAnswers(sheet);
+  return sheet.rows()[0];
+}
+
+test('a review can correct the status that the same email set, even backward', () => {
+  const { sheet, gs } = sync([], [CONDITIONAL]);
+  const before = sheet.rows()[0];
+  assert.equal(before.Status, 'Interview?');
+  assert.notEqual(before['Review Text'], '', 'the script saved it for review');
+  const r = answerSaved(sheet, gs, [{ company: 'Initech', status: 'Applied' }]);
+  assert.equal(r.Status, 'Applied');
+  assert.equal(r['Review Text'], '');
+  assert.match(r['Last Change'], /Applied: Claude review \(checked by script\).*corrects/);
+});
+
+test('a review never lowers a status that an earlier email set', () => {
+  const LATER = email('Application received', 'Hi [me],\nThanks for applying to Initech. We received your application for the Data Analyst role.');
+  const [r] = review([{ 'Date Applied': '12/1/2026', Company: 'Initech', Role: 'Data Analyst', Status: 'Interview?',
+    'Last Change': '12/2/2026 10:00 AM → Interview?: email 12/2/2026 10:00 AM from Initech: "Next steps"', 'Review Text': LATER }],
+  [[{ company: 'Initech', role: 'Data Analyst', status: 'Applied' }]]);
+  assert.equal(r.Status, 'Interview?');
+});
+
+test('a review never lowers a status set by hand, even when its date matches', () => {
+  const [r] = review([{ 'Date Applied': '12/1/2026', Company: 'Initech', Role: 'Data Analyst', Status: 'Rejected', 'Review Text': REJECTION.replace('Unfortunately we will not be moving forward.', 'We received it.') }],
+    [[{ company: 'Initech', role: 'Data Analyst', status: 'Applied' }]]);
+  assert.equal(r.Status, 'Rejected');
+});

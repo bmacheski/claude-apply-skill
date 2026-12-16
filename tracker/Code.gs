@@ -731,6 +731,8 @@ function applyAnswer(sheet, row, entry, a, canMerge) {
   if (role && (normalize(role).length < 2 || !containsWord(hay, normalize(role)))) return 'role "' + role + '" isn\'t in the email';
   var why = reviewWhy(email), date = entryDate(email);
   var cell = function (r, h) { return COL[h] ? String(sheet.getRange(r, COL[h]).getValue() || '').trim() : ''; };
+  // Read before anything below rewrites Last Change.
+  var setHere = !!status && !whichJob && statusFromThisEmail(cell(row, 'Last Change'), cell(row, 'Status'), email);
 
   if (whichJob) {
     // One of this company's applications, chosen by its role; never more than one.
@@ -781,7 +783,8 @@ function applyAnswer(sheet, row, entry, a, canMerge) {
         sheet.getRange(target, COL['Role']).setValue(myRole);
         markFilled(sheet, target, 'Role', myRole, 'Claude review', false);
       }
-      advanceStatus(sheet, target, cell(row, 'Status'), why, date);  // what the script already learned
+      // What the script already learned, unless the review is correcting it.
+      if (!setHere) advanceStatus(sheet, target, cell(row, 'Status'), why, date);
       if (status) advanceStatus(sheet, target, status, why, date);
       sheet.deleteRow(row);
       invalidateCompanyCache();
@@ -805,8 +808,28 @@ function applyAnswer(sheet, row, entry, a, canMerge) {
     sheet.getRange(row, COL['Last Change']).setValue(stamp(new Date()) + ' → filled ' + filled.join('/') + ': ' + why);
     keepRowsShort(sheet, row, 1);
   }
-  if (status) advanceStatus(sheet, row, status, why, date);
+  if (setHere && RANK[status] < RANK[cell(row, 'Status')]) correctStatus(sheet, row, status, why, date);
+  else if (status) advanceStatus(sheet, row, status, why, date);
   return placeholder && !company ? 'the company is still unknown' : '';
+}
+
+// Statuses only move forward, but the script's reading of an email is exactly what the review checks. When the row's
+// current status was set by this same email (its Last Change names this email's date and subject), the review's
+// status replaces it, even backward: "we will reach out to schedule an interview" in an acknowledgement isn't an
+// interview. A status from any other email, by hand or by /apply is never lowered.
+function statusFromThisEmail(lastChange, current, email) {
+  var m = String(lastChange).match(/→ (.+?): email (\S+) from .*?: "(.*)"(?: \[[^\]]*\])?$/);
+  if (!m || m[1] !== current) return false;
+  var subject = (email.match(/^Subject: (.*)$/m) || [])[1] || '';
+  var date = (email.match(/^Date: (.*)$/m) || [])[1] || '';
+  return m[2] === date && m[3] === clip(subject, 80);
+}
+
+function correctStatus(sheet, row, status, why, date) {
+  var from = String(sheet.getRange(row, COL['Status']).getValue()).trim();
+  sheet.getRange(row, COL['Status']).setValue(status);
+  recordChange(sheet, row, status, why + ' (corrects the status this same email set)', from);
+  setDate(sheet.getRange(row, COL['Last Update']), date);
 }
 
 // "Initech" and "Initech, Inc." are the same; so are a row's name and one of its parts ("The Lakeside Center

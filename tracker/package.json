@@ -6,7 +6,10 @@
     "test": "node --test test/*.test.js",
     "eval": "node eval/run.js",
     "eval:ollama": "node eval/run.js --parser=eval/parsers/ollama.js",
-    "eval:hybrid": "node eval/run.js --parser=eval/parsers/hybrid.js"
+    "eval:hybrid": "node eval/run.js --parser=eval/parsers/hybrid.js",
+    "eval:claude": "node eval/run.js --parser=eval/parsers/claude.js",
+    "eval:claude-only": "node eval/run.js --parser=eval/parsers/claude.js --no-fallback",
+    "eval:hybrid-claude": "node eval/run.js --parser=eval/parsers/hybrid-claude.js"
   },
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
