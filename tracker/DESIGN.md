@@ -15,7 +15,8 @@ to Review Text, and a scheduled Claude task finishes those rows.
 
 **Why.**
 - **Rules that must never break live in code**, where tests can prove them:
-  - a status only moves forward (Applied → Interview? → Rejected);
+  - a status only moves forward (Applied → Interview? → Rejected), except that a review may correct a status set
+    by the same email it's reviewing (section 1);
   - a status you typed by hand is never overwritten;
   - an email never updates the wrong application.
 
@@ -151,7 +152,8 @@ being influenced by what it reads, so the design assumes it sometimes will be, a
   - **An employer, not a job site:** a company name that is really a job site, mail host or generic sender
     ("Greenhouse", "greenhouse-mail", "no-reply") is refused, even though it appears in the email's From line.
     Names under 3 letters are refused too, matching the sync's own rule.
-  - **The same rules as the email sync**, in shared code (`advanceStatus`): forward-only statuses, hand-typed
+  - **The same rules as the email sync**, in shared code (`advanceStatus`): forward-only statuses (a status set by
+    the email being reviewed may be corrected, `correctStatus`; one from any other email never lowered), hand-typed
     statuses final, real company names never replaced.
   - **One row:** an answer affects only the row its email is on (or, for "Which job?", the one application whose
     role the email names). Nothing is deleted except a duplicate row the script itself created.

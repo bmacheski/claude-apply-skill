@@ -147,7 +147,8 @@ error, a bot check, a blocked request) leaves the row alone and tries again the 
 - LinkedIn links are never checked (its terms forbid it). Sites that show a normal-looking page after a job closes
   aren't caught either: set those links to NA yourself.
 
-Statuses only move forward. Anything you type by hand (Offer, Withdrawn, Interviewing) is never overwritten.
+Statuses only move forward. The one exception: Claude's review may correct a status that the same email set (an
+acknowledgement the script read as Interview?). Anything you type by hand (Offer, Withdrawn, Interviewing) is never overwritten.
 The sync runs hourly, Monday to Friday.
 To re-scan from scratch, delete the `LAST_SYNC` script property (Project Settings → Script properties) and run `syncEmails`.
 
@@ -196,7 +197,8 @@ the app's Scheduled list. It runs with your connectors available, and only its p
 its permission mode to **Manual** (Edit on the task's page): a run that strays then stops at a prompt.
 
 ### What the script checks before applying an answer
-- the status must be Applied, Interview? or Rejected, and it only moves forward;
+- the status must be Applied, Interview? or Rejected, and it only moves forward, unless it corrects a status set by
+  that same email (matched by the email's date and subject in Last Change);
 - the company and role must appear in that email;
 - a real company name is never replaced, and a role is only filled if blank;
 - nothing is deleted, except a row the script itself created that duplicates another (merged into it);
