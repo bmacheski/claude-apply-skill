@@ -10,6 +10,7 @@
     "eval:claude": "node eval/run.js --parser=eval/parsers/claude.js",
     "eval:claude-only": "node eval/run.js --parser=eval/parsers/claude.js --no-fallback",
     "eval:hybrid-claude": "node eval/run.js --parser=eval/parsers/hybrid-claude.js",
+    "eval:extract-claude": "node eval/run.js --parser=eval/parsers/extract-claude.js",
     "eval:compare": "node eval/compare.js"
   },
   "devDependencies": {

@@ -50,13 +50,15 @@ production:
 | Code only | 74% | 26% | **0** | 0 |
 | Claude reads every email | 90% | 1% | **6** | 72 |
 | Claude first, code as fallback | 89% | 3% | **6** | 72 |
-| **Code first, Claude for what it flags** (this repo) | **90%** | 7% | **2** | 27 |
+| Code decides, Claude names every company and role | 94% | 1% | **3** | 68 |
+| **Code first, Claude for what it flags** (this repo) | **93%** | 6% | **1** | 27 |
 
 Claude reads emails better than the patterns, especially for the company and role. Code is better at deciding what
-is safe to write: Claude alone turned sign-in and password emails into application rows. Together they're as
-accurate as Claude alone, with a third of the mistakes and a third of the calls. One of the two remaining mistakes
-was a bug this run found and fixed (a review couldn't correct a status the same email had set); the other is a
-judgment call in the labels. [DESIGN.md, section 1](tracker/DESIGN.md) has the reasoning.
+is safe to write: Claude alone turned sign-in and password emails into application rows, and when it named every
+company and role it shortened some the code had right. Together, with Claude only on what the code flags, they're
+as accurate as Claude alone with the fewest mistakes and calls. The first run found a bug (a review couldn't
+correct a status the same email had set), now fixed; the one mistake left is a judgment call in the labels.
+[DESIGN.md, section 1](tracker/DESIGN.md) has the reasoning.
 
 ## Layout
 
