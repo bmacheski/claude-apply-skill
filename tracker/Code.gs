@@ -1057,7 +1057,16 @@ function findRows(sheet, m, subject, body) {
   return rows;
 }
 
+// True when you sent the message yourself (a reply in a thread labeled Jobs): it is not mail from an employer.
+// Your address is any MY_INFO entry that looks like an email. (Not Session.getEffectiveUser(): that needs a new
+// permission, and the hourly trigger would stop until it was approved.)
+function sentByMe(m) {
+  var from = senderAddress(m);
+  return myInfo().some(function (s) { return s.indexOf('@') > 0 && s.toLowerCase() === from; });
+}
+
 function handleMessage(sheet, m) {
+  if (sentByMe(m)) { Logger.log('Ignored (sent by you): ' + clip(m.getSubject(), 80)); return; }
   var subject = m.getSubject();
   var body = m.getPlainBody().slice(0, 4000);
   var text = subject + '\n' + body;
