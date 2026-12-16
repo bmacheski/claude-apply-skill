@@ -30,8 +30,29 @@ to Review Text, and a scheduled Claude task finishes those rows.
   and testability, not for cost (see 2).
 - **Code only.** Every miss would need a code change before that email could be handled.
 
-**Revisit when** the share of emails sent for review grows large. That's the signal that the language has outgrown
-the patterns. `npm run eval` measures it.
+**Measured (12/16/2026, Opus, 72 labeled emails, `npm run eval:compare`).** Each answer went through the script's
+own checks.
+
+| Setup | Correct | Flagged | Wrong, not flagged | Claude calls |
+|---|---|---|---|---|
+| Code only | 53 | 19 | 0 | 0 |
+| Claude for every email (`eval:claude-only`) | 65 | 1 | 6 | 72 |
+| Claude first, code as fallback (`eval:claude`) | 64 | 2 | 6 | 72 |
+| Code first, Claude for what it flags (`eval:hybrid-claude`) | 65 | 5 | 2 | 27 |
+
+- **Claude reads better.** It gets the company and role right where the patterns give up: long titles, titles only
+  in the subject, "Position:" fields.
+- **Claude alone is less safe.** Three of its six mistakes were sign-in, password and unfinished-application emails
+  it made into rows; the code ignores those before anything is asked. It also took a company from a subject line
+  where the label wanted a flag, and trimmed a company or role suffix.
+- **A fallback adds nothing.** It only helps when Claude gives no answer, and Claude almost always gives one.
+- **Code first is as accurate, with a third of the mistakes and calls.** Of its two mistakes, one was a bug: the
+  script read "we will reach out to schedule an interview" in an acknowledgement as Interview?, and the review's
+  Applied was refused because statuses only move forward. A review may now correct a status set by the same email
+  (`statusFromThisEmail`). The other is the subject-line company above.
+
+The layout stays. **Revisit when** the share of emails sent for review grows large, or the hybrid's wrong count rises
+above Claude's alone on a rerun.
 
 ## 2. Run the LLM through the Claude API, with no tools
 
@@ -189,6 +210,13 @@ the same applies to any other AI that reads the inbox.
 
 **Why.** A flagged row costs a minute of review; a confidently wrong row can go unnoticed. The eval tracks this as
 its main number: wrong *and not flagged* should be 0.
+
+**But flagged isn't the end.** In production a flagged email goes to Claude, and its answer can still be refused or
+wrong: the first Claude eval found a correct review answer refused by the forward-only rule (section 1). So the code
+eval gates every push in CI, and the Claude eval (`npm run eval:compare`) runs on any PR that changes what Claude
+sees, says or is allowed to change (rule in `CLAUDE.md`). It isn't in CI: it costs money, its answers can vary a
+little between runs, and the repo is public with an audit task that pushes branches automatically, so a key in
+Actions could be read by code on any branch.
 
 ## 7. Test rules, measure accuracy, and keep real data out
 

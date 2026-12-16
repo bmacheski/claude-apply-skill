@@ -343,6 +343,18 @@ A local model can be scored the same way, through [Ollama](https://ollama.com) (
 - `npm run eval:ollama`: the local model reads every email, with no patterns.
 `OLLAMA_MODEL` picks another model. Both run the model's answers through the script's own checks.
 
+Claude can be scored the same way, through the script's own `askClaude()` (same prompt, model settings and checks):
+- `npm run eval:hybrid-claude`: the pipeline as it is in production with an API key.
+- `npm run eval:claude-only`: Claude reads every email, trimmed and redacted, with no patterns.
+- `npm run eval:claude`: Claude first, the patterns when its answer doesn't settle the email.
+
+These need an Anthropic API key. `npm run eval:compare` runs the plain eval and all three in a row and saves the
+results to `claude-eval-results.txt` in your temp folder. It takes the key from `ANTHROPIC_API_KEY` if set, otherwise
+asks for it with hidden input, so it never lands in your shell history; it's never printed or saved.
+`npm run eval:compare -- --model=claude-haiku-5-5` compares another model. Run it for any change to what Claude
+sees, says or may change (the rule is in `CLAUDE.md`); CI runs only the code eval. 72 emails cost about 82,000 input tokens on the Claude-only
+run. The last results are in DESIGN.md, section 1.
+
 ## Committing (the privacy check)
 
 The skill's folder (`~/.claude/skills/apply`) is a git repository. Before each commit, `hooks/pre-commit` runs

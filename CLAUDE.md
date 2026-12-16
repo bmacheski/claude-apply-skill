@@ -38,3 +38,11 @@ for `gh` commands and `git push`) stop anything that matches a private term.
   in the PR description which docs changed, or "Docs: none needed" and why. For a branch the audit workflow turns
   into a PR, that line goes in the commit message body, since the PR description is made from it.
 - Tests: `cd tracker && npm test` and `npm run eval` (wrong must stay 0); `node --test "hooks/test/*.test.js"`.
+- **Claude eval when the Claude path changes.** `npm run eval` scores the code alone and counts a flagged email as
+  safe, but in production flagged emails go to Claude. So a PR that changes the Claude prompt or schema
+  (`CLAUDE_SYSTEM`, `CLAUDE_SCHEMA`, `askClaude`), the checks on its answers (`applyReviewAnswers`, `applyAnswer`),
+  the redaction or trimming of what's sent, which emails are saved for review, the default model, or adds eval cases,
+  also runs `npm run eval:compare` and puts the four result lines in the PR. The production row
+  (code first, Claude review) must not get more wrong than on `main`. It needs the user's API key: start it in a
+  terminal tab for them to paste the key into, never type a key yourself. Where that isn't possible (the cloud audit
+  has no key), say so in the PR so the user runs it before merging. Never add an Anthropic key to GitHub Actions.

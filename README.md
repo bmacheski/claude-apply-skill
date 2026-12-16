@@ -39,6 +39,25 @@ Sheet of every application up to date from your email.
 
 Details: [tracker/SETUP.md](tracker/SETUP.md) and [tracker/DESIGN.md](tracker/DESIGN.md).
 
+## Why code and Claude together
+
+Why not just send every email to Claude? Because it was measured. The eval (`tracker/eval/`) runs 72 labeled job
+emails (made-up names) through each setup. Every Claude answer goes through the script's own checks, as in
+production:
+
+| Setup (12/16/2026, Opus) | Correct | Flagged for you | **Wrong, not flagged** | Claude calls |
+|---|---|---|---|---|
+| Code only | 74% | 26% | **0** | 0 |
+| Claude reads every email | 90% | 1% | **6** | 72 |
+| Claude first, code as fallback | 89% | 3% | **6** | 72 |
+| **Code first, Claude for what it flags** (this repo) | **90%** | 7% | **2** | 27 |
+
+Claude reads emails better than the patterns, especially for the company and role. Code is better at deciding what
+is safe to write: Claude alone turned sign-in and password emails into application rows. Together they're as
+accurate as Claude alone, with a third of the mistakes and a third of the calls. One of the two remaining mistakes
+was a bug this run found and fixed (a review couldn't correct a status the same email had set); the other is a
+judgment call in the labels. [DESIGN.md, section 1](tracker/DESIGN.md) has the reasoning.
+
 ## Layout
 
 ```
