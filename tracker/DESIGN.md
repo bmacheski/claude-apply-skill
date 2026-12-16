@@ -39,6 +39,8 @@ own checks.
 | Claude for every email (`eval:claude-only`) | 65 | 1 | 6 | 72 |
 | Claude first, code as fallback (`eval:claude`) | 64 | 2 | 6 | 72 |
 | Code first, Claude for what it flags (`eval:hybrid-claude`) | 65 | 5 | 2 | 27 |
+| ... after the status fix below | 67 | 4 | 1 | 27 |
+| Code decides, Claude names every new row's company and role (`eval:extract-claude`) | 68 | 1 | 3 | 68 |
 
 - **Claude reads better.** It gets the company and role right where the patterns give up: long titles, titles only
   in the subject, "Position:" fields.
@@ -50,9 +52,14 @@ own checks.
   script read "we will reach out to schedule an interview" in an acknowledgement as Interview?, and the review's
   Applied was refused because statuses only move forward. A review may now correct a status set by the same email
   (`statusFromThisEmail`). The other is the subject-line company above.
+- **Claude naming every company and role doesn't pay.** It was tried as a way to delete the extraction patterns
+  (`companyFromText`, `roleFromText` and their helpers, about 200 lines). It cut flags from 4 to 1 but added two
+  unflagged mistakes, both values the code already had right that Claude shortened ("Corvane Security" to
+  "Corvane", a role without its location suffix), at 2.5 times the calls. Unflagged mistakes are the number that
+  matters, so the patterns stay.
 
 The layout stays. **Revisit when** the share of emails sent for review grows large, or the hybrid's wrong count rises
-above Claude's alone on a rerun.
+above Claude's alone on a rerun, or a new model stops shortening names (`npm run eval:compare -- --only=names`).
 
 ## 2. Run the LLM through the Claude API, with no tools
 

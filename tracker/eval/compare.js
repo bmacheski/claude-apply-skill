@@ -3,6 +3,7 @@
 //
 //   npm run eval:compare                              asks for the API key (hidden input)
 //   npm run eval:compare -- --model=claude-haiku-5-5   compares another model
+//   npm run eval:compare -- --only=production,names   only the runs whose label contains one of these words
 //
 // The key is read from ANTHROPIC_API_KEY if it's set, otherwise typed at a hidden prompt, so it never lands in
 // shell history. It's passed only to the eval runs started here, never printed and never written to a file.
@@ -17,8 +18,11 @@ const RUNS = [
   ['Claude only', ['--parser=eval/parsers/claude.js', '--no-fallback']],
   ['Claude first, code as fallback', ['--parser=eval/parsers/claude.js']],
   ['code first, Claude review (production)', ['--parser=eval/parsers/hybrid-claude.js']],
+  ['code decides, Claude names company and role', ['--parser=eval/parsers/extract-claude.js']],
 ];
-const model = (process.argv.find((a) => a.startsWith('--model=')) || '').slice('--model='.length);
+const arg = (name) => (process.argv.find((a) => a.startsWith(`--${name}=`)) || '').slice(name.length + 3);
+const model = arg('model');
+const only = arg('only').toLowerCase().split(',').filter(Boolean);
 
 // Reads one line without echoing it. Handles a pasted key, Backspace, and Ctrl-C.
 function askHidden(question) {
@@ -40,7 +44,9 @@ function askHidden(question) {
           stdin.pause();
           stdin.removeListener('data', onData);
           process.stdout.write('\n');
-          resolve(value.trim());
+          // Terminals wrap a paste in ESC[200~ ... ESC[201~ markers, and the ESC itself is dropped below. An API key
+          // is only letters, digits, - and _, so keep just those.
+          resolve(value.replace(/\[20[01]~/g, '').replace(/[^A-Za-z0-9_-]/g, ''));
           return;
         }
         if (ch === '\u0003') { process.stdout.write('\n'); process.exit(130); }
@@ -68,10 +74,22 @@ function run(label, args, env) {
 (async () => {
   const key = (process.env.ANTHROPIC_API_KEY || '').trim() || await askHidden('Paste your Anthropic API key and press Enter (input is hidden): ');
   if (!key) { console.error('No key entered.'); process.exit(1); }
+  // Check the key once before the runs, so a bad paste fails here instead of as 72 refused calls per run.
+  const check = await fetch('https://api.anthropic.com/v1/models?limit=1', {
+    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+  }).catch((e) => ({ status: 0, statusText: String(e) }));
+  if (check.status !== 200) {
+    console.error(`The API didn't accept the key (HTTP ${check.status}${check.status === 401 ? ': not a valid key' : ''}). ` +
+      `It looked like ${key.length} characters${key.startsWith('sk-ant-') ? '' : ", and didn't start with sk-ant-"}. Nothing was run.`);
+    process.exit(1);
+  }
+  console.log('Key accepted.');
   const env = { ...process.env, ANTHROPIC_API_KEY: key };
   if (model) env.CLAUDE_MODEL = model;
 
   fs.writeFileSync(OUT, `Claude eval run ${new Date().toLocaleString()}${model ? `, model ${model}` : ''}\n`);
-  for (const [label, args] of RUNS) await run(label, args, env);
+  for (const [label, args] of RUNS) {
+    if (!only.length || only.some((w) => label.toLowerCase().includes(w))) await run(label, args, env);
+  }
   console.log(`\nDone. The key was not saved. Results: ${OUT}`);
 })();
