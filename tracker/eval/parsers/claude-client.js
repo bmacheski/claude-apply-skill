@@ -3,17 +3,17 @@
 // synchronous in Apps Script, so here it runs in a child process. The answer then goes through applyReviewAnswers(),
 // so the eval scores Claude exactly as the script would use it.
 //
-//   ANTHROPIC_API_KEY  required; eval/run-claude.ps1 asks for it. Never printed or saved.
+//   ANTHROPIC_API_KEY  required; `npm run eval:compare` asks for it. Never printed or saved.
 //   CLAUDE_MODEL       default: the script's own default (CLAUDE_MODEL in Code.gs)
 //
 // Not a dependency of Code.gs or the tests: only the eval parsers in this folder use it.
 const { execFileSync } = require('child_process');
 const { loadScript } = require('../../test/harness');
 
-// Read from the environment only (eval/run-claude.ps1 asks for it and sets it for its own run). Never printed or saved.
+// Read from the environment only (eval/compare.js asks for it and passes it to its own runs). Never printed or saved.
 const KEY = (process.env.ANTHROPIC_API_KEY || '').trim();
 if (!KEY) {
-  console.error('No API key: run eval/run-claude.ps1, which asks for it, or set ANTHROPIC_API_KEY.');
+  console.error('No API key: run `npm run eval:compare`, which asks for it, or set ANTHROPIC_API_KEY.');
   process.exit(2);
 }
 

@@ -30,7 +30,7 @@ to Review Text, and a scheduled Claude task finishes those rows.
   and testability, not for cost (see 2).
 - **Code only.** Every miss would need a code change before that email could be handled.
 
-**Measured (12/16/2026, Opus, 72 labeled emails, `eval/run-claude.ps1`).** Each answer went through the script's
+**Measured (12/16/2026, Opus, 72 labeled emails, `npm run eval:compare`).** Each answer went through the script's
 own checks.
 
 | Setup | Correct | Flagged | Wrong, not flagged | Claude calls |

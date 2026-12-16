@@ -9,7 +9,8 @@
     "eval:hybrid": "node eval/run.js --parser=eval/parsers/hybrid.js",
     "eval:claude": "node eval/run.js --parser=eval/parsers/claude.js",
     "eval:claude-only": "node eval/run.js --parser=eval/parsers/claude.js --no-fallback",
-    "eval:hybrid-claude": "node eval/run.js --parser=eval/parsers/hybrid-claude.js"
+    "eval:hybrid-claude": "node eval/run.js --parser=eval/parsers/hybrid-claude.js",
+    "eval:compare": "node eval/compare.js"
   },
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
