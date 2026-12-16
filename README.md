@@ -28,7 +28,7 @@ Sheet of every application up to date from your email.
 <!-- Drawn by docs/tracker-flow.js: edit it, then run node docs/tracker-flow.js -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/tracker-flow-dark.svg">
-  <img src="docs/tracker-flow-light.svg" width="680" alt="/apply adds a row to the Applications sheet. Gmail job emails get the Jobs label, and the hourly email sync reads them and updates the sheet. After each sync the posting check tests a few posting links. A Claude review task answers emails the sync can't work out.">
+  <img src="docs/tracker-flow-light.svg" width="680" alt="/apply adds a row to the Applications sheet. Gmail job emails get the Jobs label, and the hourly email sync reads them and updates the sheet. After each sync the posting check tests a few posting links. A Claude review task answers emails the sync can't work out. Every change is logged in the Activity tab, which a Claude audit checks on weekday evenings, pushing any fix to GitHub as a pull request for you to review.">
 </picture>
 
 - **Jobs label:** the script adds it to mail from hiring systems or with job phrases (one list in `Code.gs`),

@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const W = 680, H = 450;
+const W = 680, H = 560;
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif";
 
 // x, y, width, height, title, subtitle, kind ('claude', 'script' or 'plain')
@@ -16,6 +16,9 @@ const BOXES = [
   [250, 220, 180, 56, 'Email sync', 'Hourly on weekdays', 'script'],
   [460, 220, 180, 56, 'Posting check', 'Still live or removed?', 'script'],
   [40, 330, 600, 70, 'Applications sheet', 'Applied → Interviewing, Rejected or Posting removed', 'plain'],
+  [40, 440, 180, 56, 'Activity tab', 'Every change and why', 'plain'],
+  [250, 440, 180, 56, 'Activity audit', 'Weekday evenings', 'claude'],
+  [460, 440, 180, 56, 'GitHub', 'Fix PR for you to review', 'plain'],
 ];
 
 // SVG path data; 'both' puts an arrowhead at each end.
@@ -27,6 +30,9 @@ const ARROWS = [
   ['M430 248 H456'],
   ['M550 276 V326'],
   ['M644 158 H660 V365 H644', 'both'],
+  ['M130 400 V436'],
+  ['M224 468 H246', 'both'],
+  ['M430 468 H456'],
 ];
 
 const THEMES = {
@@ -62,8 +68,8 @@ function svg(t) {
     out.push(`<text x="${cx}" y="${mid + 11}" text-anchor="middle" dominant-baseline="central" font-size="12" fill="${soft}">${esc(sub)}</text>`);
   }
   [[40, 'Claude', 'claude'], [130, 'Apps Script', 'script']].forEach(([x, name, kind]) => {
-    out.push(`<rect x="${x}" y="424" width="12" height="12" rx="2" fill="${t[kind][0]}" stroke="${t[kind][1]}" stroke-width="1"/>`);
-    out.push(`<text x="${x + 20}" y="430" dominant-baseline="central" font-size="12" fill="${t.legend}">${name}</text>`);
+    out.push(`<rect x="${x}" y="${H - 26}" width="12" height="12" rx="2" fill="${t[kind][0]}" stroke="${t[kind][1]}" stroke-width="1"/>`);
+    out.push(`<text x="${x + 20}" y="${H - 20}" dominant-baseline="central" font-size="12" fill="${t.legend}">${name}</text>`);
   });
   out.push('</svg>');
   return out.join('\n') + '\n';
