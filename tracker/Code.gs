@@ -1074,7 +1074,11 @@ function handleMessage(sheet, m) {
   // Plain-text email wraps lines mid-sentence ("decided to pursue\nother candidates"), so the status
   // patterns read it with every run of whitespace as one space. Role and company patterns keep the line breaks.
   var oneLine = text.replace(/\s+/g, ' ');
-  if (ignored(oneLine)) { Logger.log('Ignored (unfinished application or account email): ' + clip(subject, 80)); return; }
+  if (ignored(oneLine)) {
+    Logger.log('Ignored (unfinished application or account email): ' + clip(subject, 80));
+    logNoChange(sheet, 0, 'skipped (account or unfinished-application email)', m);
+    return;
+  }
   var status = rejected(oneLine) ? 'Rejected'
              : INTERVIEW.test(oneLine) ? 'Interview?'
              : APPLIED.test(oneLine) ? 'Applied'
@@ -1147,25 +1151,41 @@ function handleMessage(sheet, m) {
   // An email about a known company that the patterns couldn't classify: save it for the review task.
   if (status === 'Needs review') addReview(sheet, row, saved(trimEmail(m)));
 
-  advanceStatus(sheet, row, status, emailWhy(m), m.getDate());
+  var before = String(sheet.getRange(row, COL['Status']).getValue()).trim();
+  if (!advanceStatus(sheet, row, status, emailWhy(m), m.getDate()) && status !== 'Needs review') {
+    logNoChange(sheet, row, 'no change (email read as ' + status + ', status stays ' + (before || 'blank') + ')', m);
+  }
+}
+
+// A job email the sync read but changed nothing for, in the Activity tab, so the evening audit can catch an update
+// that was missed (a rejection read as a confirmation, an interview skipped as account mail). Your own mail and
+// volunteer mail aren't logged: skipping them is the point. `row` is 0 when the email matched no row.
+function logNoChange(sheet, row, change, m) {
+  try {
+    logActivity(sheet, [[new Date(), row ? cellText(sheet, row, 'Company') : '', row ? cellText(sheet, row, 'Role') : '',
+      change, 'email', emailWhy(m), '']]);
+  } catch (e) { Logger.log('logActivity failed: ' + e); }
 }
 
 // Moves a row's status forward (never back, never over a status typed by hand), records the change,
 // marks a rejected job's empty Posting Link NA, and sets Last Update. Shared by the email sync and the
-// checked review answers, so both follow exactly the same rules.
+// checked review answers, so both follow exactly the same rules. Returns true if the status changed.
 function advanceStatus(sheet, row, status, why, date) {
   var current = String(sheet.getRange(row, COL['Status']).getValue()).trim();
   var currentRank = current in RANK ? RANK[current] : 99;
+  var changed = false;
   if (status in RANK && RANK[status] > currentRank) {
     sheet.getRange(row, COL['Status']).setValue(status);
     recordChange(sheet, row, status, why, current);
     current = status;
+    changed = true;
   }
   if (current === 'Rejected' && COL['Posting Link']) {
     var link = sheet.getRange(row, COL['Posting Link']);
     if (String(link.getValue()).trim() === '') link.setValue('NA');
   }
   setDate(sheet.getRange(row, COL['Last Update']), date);
+  return changed;
 }
 
 // Dates are written as the day only: Date Applied as M/D/YYYY, Last Update as MM-DD-YYYY.

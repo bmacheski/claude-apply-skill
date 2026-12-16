@@ -219,6 +219,14 @@ review answer), **you** (an edit in the sheet) or **Claude** (a fix or a new row
 connector). **Why** is the same text as Last Change: the email's time, sender and subject, or what the posting page
 said. To find what went wrong, look at the lines around when it happened.
 
+**Job emails that changed nothing** are logged too, by **email**, so a missed update leaves a trace:
+- `no change (email read as Applied, status stays Applied)`: the email matched a row but didn't move its status (a
+  confirmation for a job already Applied, or an update older than the status).
+- `skipped (account or unfinished-application email)`: a sign-in, password or "finish your application" email.
+
+Your own mail and volunteer mail aren't logged: skipping those is intended. Emails saved for review get their line once
+the review answer is applied. The evening audit checks these lines like the rest (rule `missed-update`).
+
 The tab is created at the first change after you install this version, and starts with the history already in each
 row's Status note (its last 10 changes), so it isn't empty. It keeps the newest 2,000 lines.
 
@@ -245,6 +253,7 @@ lines that are probably mistakes. It uses plain rules, with tests in `test/audit
 | `confirmation-as-rejection` | Rejected from an email whose subject only confirms the application |
 | `other-company` | the email's subject or sender names a different company than the row |
 | `from-me` | an email you sent, read as one from an employer (pass your name with `--me`) |
+| `missed-update` | a skipped or no-change email whose subject reads like a rejection or an interview request |
 | `duplicate-role` | a new row whose title another company already has, when its email doesn't name this company |
 
 A line that was later put back by you or Claude ("Rejected → Applied") is counted as a **corrected mistake**, so
