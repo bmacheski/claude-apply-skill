@@ -14,7 +14,8 @@ Sheet of every application up to date from your email.
     each application's status forward (Applied → Interviewing → Rejected), adding a row for an application it hasn't
     seen;
   - checks a few posting links and marks jobs that were taken down: through the job boards' own APIs where they have
-    one (Greenhouse, Lever, Ashby, SmartRecruiters, Workday), otherwise by reading what the careers page shows;
+    one (Greenhouse, Lever, Ashby, SmartRecruiters, Workday, Workable, BambooHR), otherwise by reading what the
+    careers page shows;
   - sends emails it can't work out, with personal details removed, to Claude for an answer: through the Claude API with
     no tools (when an API key is set), or a scheduled Claude task otherwise. Claude never reads Gmail; the script checks
     every answer before applying it.

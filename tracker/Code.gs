@@ -1510,7 +1510,7 @@ function historyFromNotes(sheet) {
 
 // ---------- posting checks ----------
 
-var REMOVED_TEXT = /no longer (available|accepting|open|active)|job (posting )?(is )?not found|position (has been|is) (filled|closed)|posting (has been |is )?(closed|removed|expired)|this job (has )?(expired|closed)|job you are (looking for|trying to)/i;
+var REMOVED_TEXT = /no longer (available|accepting|open|active)|job (posting )?(is )?not found|position (has been|is) (filled|closed)|posting (has been |is )?(closed|removed|expired)|this job (has )?(expired|closed)|job you are (looking for|trying to)|can(not|'t|’t) find (this|that) (job|position|posting|opening)/i;
 // Wording only a job description has. A page whose visible text has none of it is a shell that
 // loads the job with JavaScript, so it can't say whether the job is still up.
 var JOB_TEXT = /responsibilit|qualifications|requirements|what you.ll (do|bring)|about (the|this) (role|job|position)|duties|job description|skills/i;
@@ -1673,6 +1673,20 @@ function postingState(url) {
       }, true);
   }
 
+  if ((m = path.match(/^https:\/\/apply\.workable\.com\/([^\/]+)\/j\/([A-Za-z0-9]+)/))) {
+    return apiState('https://apply.workable.com/api/v1/accounts/' + m[1] + '/jobs/' + m[2],
+      function (json) { return json.shortcode || json.id ? 'live' : 'unknown'; });
+  }
+  if ((m = path.match(/^https:\/\/([a-z0-9-]+)\.bamboohr\.com\/careers\/(\d+)/))) {
+    // The job page is built in the browser; a removed job's link just sends you to the jobs list.
+    return apiState('https://' + m[1] + '.bamboohr.com/careers/' + m[2] + '/detail',
+      function (json) { return json.result && json.result.jobOpening ? 'live' : 'unknown'; });
+  }
+  // iCIMS shows the job text only in its iframe view; the plain page is an empty frame.
+  if ((m = path.match(/^(https:\/\/[^\/]+\.icims\.com)\/jobs\/(\d+)/))) {
+    url = m[1] + '/jobs/' + m[2] + '/job?in_iframe=1';
+  }
+
   // A company careers page with Greenhouse embedded (e.g. brightlane.com/careers?gh_jid=123).
   // The page loads the same whether or not the job exists, so read the board name from it
   // and ask Greenhouse's API. Without a board name, fall through to the page check below.
@@ -1710,6 +1724,12 @@ function postingState(url) {
       if (!pid) return 'unknown';
       var jid = decodeURIComponent(pid[1]).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       return new RegExp('"jobId"\\s*:\\s*"' + jid + '"', 'i').test(text) ? 'live' : 'unknown';
+    }
+    // UltiPro builds the page in the browser from the job's data, which a live job's page carries. Without it
+    // the page can't say either way (it may only be telling an unknown browser it isn't supported).
+    var uid = url.match(/recruiting\.ultipro\.com\/.*[?&]opportunityId=([0-9a-f-]{36})/i);
+    if (uid) {
+      return new RegExp('CandidateOpportunityDetail\\(\\{"Id":"' + uid[1] + '"', 'i').test(text) ? 'live' : 'unreadable';
     }
     // Visible text only: sites keep "job not found" messages in their scripts for when they're needed.
     var seen = visibleText(text);
