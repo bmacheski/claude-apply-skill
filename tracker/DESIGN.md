@@ -211,6 +211,13 @@ the same applies to any other AI that reads the inbox.
 **Why.** A flagged row costs a minute of review; a confidently wrong row can go unnoticed. The eval tracks this as
 its main number: wrong *and not flagged* should be 0.
 
+**But flagged isn't the end.** In production a flagged email goes to Claude, and its answer can still be refused or
+wrong: the first Claude eval found a correct review answer refused by the forward-only rule (section 1). So the code
+eval gates every push in CI, and the Claude eval (`npm run eval:compare`) runs on any PR that changes what Claude
+sees, says or is allowed to change (rule in `CLAUDE.md`). It isn't in CI: it costs money, its answers can vary a
+little between runs, and the repo is public with an audit task that pushes branches automatically, so a key in
+Actions could be read by code on any branch.
+
 ## 7. Test rules, measure accuracy, and keep real data out
 
 **Three kinds of check:**

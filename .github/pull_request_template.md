@@ -6,4 +6,5 @@
 
 
 ## Tests
-<!-- npm test, npm run eval (wrong stays 0), hook tests: what ran and the result. -->
+<!-- npm test, npm run eval (wrong stays 0), hook tests: what ran and the result.
+     If the Claude path changed (see CLAUDE.md), the npm run eval:compare results, or why it wasn't run. -->

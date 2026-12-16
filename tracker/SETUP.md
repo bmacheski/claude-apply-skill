@@ -351,7 +351,8 @@ Claude can be scored the same way, through the script's own `askClaude()` (same 
 These need an Anthropic API key. `npm run eval:compare` runs the plain eval and all three in a row and saves the
 results to `claude-eval-results.txt` in your temp folder. It takes the key from `ANTHROPIC_API_KEY` if set, otherwise
 asks for it with hidden input, so it never lands in your shell history; it's never printed or saved.
-`npm run eval:compare -- --model=claude-haiku-5-5` compares another model. 72 emails cost about 82,000 input tokens on the Claude-only
+`npm run eval:compare -- --model=claude-haiku-5-5` compares another model. Run it for any change to what Claude
+sees, says or may change (the rule is in `CLAUDE.md`); CI runs only the code eval. 72 emails cost about 82,000 input tokens on the Claude-only
 run. The last results are in DESIGN.md, section 1.
 
 ## Committing (the privacy check)
