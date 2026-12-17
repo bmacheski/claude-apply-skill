@@ -134,7 +134,8 @@ A status change with no record was made by hand or by Claude. If the Last Change
 **How the posting check decides.** Only a clear signal marks a job removed; anything uncertain (a timeout, a server
 error, a bot check, a blocked request) leaves the row alone and tries again the next day.
 - Greenhouse, Lever, SmartRecruiters, Ashby, Workday, Workable and BambooHR links are checked through each site's
-  public job API.
+  public job API. SmartRecruiters' one-click apply links (`…/oneclick-ui/company/<name>/publication/<id>`) go through
+  the same API by their publication ID.
 - Workday answers "permission denied" (403) for a taken-down job, not "not found", so a 403 only counts once a search of
   the company's own Workday board can't find the job's ID either.
 - A company careers page with Greenhouse built in (a link with `?gh_jid=`) shows the same page whether or not the job
@@ -142,8 +143,10 @@ error, a bot check, a blocked request) leaves the row alone and tries again the 
 - Any other site: the page itself, which counts as removed on a 404, a redirect to a "not found" or "expired" page, or
   wording like "no longer accepting applications" or "we cannot find this position".
 - Some sites build the job page in the browser, so the page the script reads has no job text. iCIMS links are read
-  through iCIMS's iframe view, which has the text; an UltiPro page counts as live when it carries the job's own data,
-  and as can't tell otherwise. Other sites like this show **can't tell**: check those links yourself now and then.
+  through iCIMS's iframe view, which has the text; an UltiPro page counts as live when it carries the job's own data;
+  without it, the script asks the UltiPro board for its list of open jobs (the list its own search page loads): a job
+  missing from a complete list is removed, and a list it can't load whole is can't tell. Other sites like this show
+  **can't tell**: check those links yourself now and then.
 - LinkedIn links are never checked (its terms forbid it). Sites that show a normal-looking page after a job closes
   aren't caught either: set those links to NA yourself.
 

@@ -79,3 +79,31 @@ test("UltiPro: no job data is can't tell, never removed", () => {
   const r = judgeAt(ULTI, [[/./, { code: 200, body: '<html><body><p>You are using an unsupported browser.</p></body></html>' }]]);
   assert.equal(r.state, 'unreadable');
 });
+
+const ULTI_LIST = /\/JobBoard\/11111111-2222-3333-4444-555555555555\/JobBoardView\/LoadSearchResults$/;
+const NO_DATA = { code: 200, body: '<html><body><p>You are using an unsupported browser.</p></body></html>' };
+const board = (ids, total = ids.length) => ({ code: 200, body: JSON.stringify({ totalCount: total, opportunities: ids.map((Id) => ({ Id, Title: 'Some Job' })) }) });
+
+test('UltiPro: no job data and the board does not list the job is removed', () => {
+  const r = judgeAt(ULTI, [[ULTI_LIST, board(['99999999-0000-0000-0000-000000000001'])], [/./, NO_DATA]]);
+  assert.equal(r.state, 'removed');
+  assert.match(r.why, /UltiPro no longer lists the job/);
+  assert.equal(r.fetched.length, 2);
+});
+
+test('UltiPro: no job data but the board lists the job is live', () => {
+  const r = judgeAt(ULTI, [[ULTI_LIST, board(['AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE'])], [/./, NO_DATA]]);
+  assert.equal(r.state, 'live');
+});
+
+test("UltiPro: a board with more jobs than one page holds, or a failed list, is can't tell", () => {
+  assert.equal(judgeAt(ULTI, [[ULTI_LIST, board(['99999999-0000-0000-0000-000000000001'], 900)], [/./, NO_DATA]]).state, 'unreadable');
+  assert.equal(judgeAt(ULTI, [[ULTI_LIST, { code: 403, body: '' }], [/./, NO_DATA]]).state, 'unreadable');
+});
+
+test('UltiPro: a page with the job data is live without asking the board', () => {
+  const body = SHELL.replace('</body>', '<script>new US.Opportunity.CandidateOpportunityDetail({"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"});</script></body>');
+  const r = judgeAt(ULTI, [[/./, { code: 200, body }]]);
+  assert.equal(r.state, 'live');
+  assert.equal(r.fetched.length, 1);
+});
