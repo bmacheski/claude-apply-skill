@@ -1,4 +1,4 @@
-// The review task's answers (Review Answer column) are checked by Code.gs before anything changes. These tests
+// Claude's review answers are checked by Code.gs (applyReview) before anything changes. These tests
 // play the part of a model that's been talked into bad answers by an email (prompt injection), and show that the
 // worst it can do is one small, allowed change to its own row. Made-up names only.
 const test = require('node:test');
@@ -11,19 +11,20 @@ const SEED = process.env.FC_SEED ? Number(process.env.FC_SEED) : undefined;
 const check = (prop) => fc.assert(prop, { numRuns: RUNS, seed: SEED });
 
 const SEP = '\n\n---\n\n';
-const COLS = ['Date Applied', 'Company', 'Role', 'Status', 'Posting Link', 'Location', 'Expected Salary', 'Posted Salary', 'Last Update', 'Last Change', 'Review Text', 'Review Answer'];
+const COLS = ['Date Applied', 'Company', 'Role', 'Status', 'Posting Link', 'Location', 'Expected Salary', 'Posted Salary', 'Last Update', 'Last Change', 'Review Text'];
 const row = (o) => COLS.map((h) => (o[h] === undefined ? '' : o[h]));
 const email = (subject, body, from = '(@acme.example)') => `Subject: ${subject}\nFrom: ${from}\nDate: 12/4/2026 9:30 AM\n${body}`;
 
-// Runs applyReviewAnswers on rows given as objects; answers as JSON values (or raw strings) per row index.
+// Runs applyReview on rows given as objects, bottom up as reviewWithClaude does; answers as JSON values (or raw
+// strings) per row index.
 function review(rows, answers) {
   const gs = loadScript();
-  const sheet = new FakeSheet(rows.map((r, i) => {
-    const a = answers[i];
-    return row({ ...r, 'Review Answer': a === undefined ? '' : typeof a === 'string' ? a : JSON.stringify(a) });
-  }));
+  const sheet = new FakeSheet(rows.map(row));
   gs.loadColumns(sheet);
-  gs.applyReviewAnswers(sheet);
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const a = answers[i];
+    if (a !== undefined) gs.applyReview(sheet, i + 2, typeof a === 'string' ? a : JSON.stringify(a));
+  }
   return sheet.rows();
 }
 
@@ -37,7 +38,6 @@ test('a good answer fills the placeholder company and blank role, moves the stat
   assert.equal(r.Status, 'Rejected');
   assert.equal(r['Posting Link'], 'NA');
   assert.equal(r['Review Text'], '');
-  assert.equal(r['Review Answer'], '');
   assert.match(r['Last Change'], /Rejected: Claude review \(checked by script\)/);
 });
 
@@ -89,7 +89,6 @@ test('injected answers are refused, the row is left alone, and the reason is sho
     assert.equal(r.Status, 'Applied', JSON.stringify(answer));
     assert.match(r['Review Text'], /^UNCLEAR - please review: /);
     assert.match(r['Review Text'], why);
-    assert.equal(r['Review Answer'], '');
   }
 });
 
@@ -105,14 +104,9 @@ test('the rules still hold for a well-formed answer: no backward status, hand-ty
   assert.equal(real[0].Role, 'Data Analyst');
 });
 
-test('an answer on a row with nothing to review is ignored, and at most 20 rows are handled per run', () => {
+test('an answer on a row with nothing to review is ignored', () => {
   const [r] = review([{ Company: 'Initech', Status: 'Applied' }], [[{ status: 'Rejected' }]]);
   assert.equal(r.Status, 'Applied');
-  assert.equal(r['Review Answer'], '');
-  const rows = Array.from({ length: 25 }, (_, i) => ({ 'Date Applied': `11/${i + 1}/2026`, Company: 'Initech', Status: 'Applied', 'Review Text': REJECTION }));
-  const out = review(rows, rows.map(() => [{ status: 'Rejected' }]));
-  assert.equal(out.filter((x) => x.Status === 'Rejected').length, 20);
-  assert.equal(out.filter((x) => x['Review Answer'] !== '').length, 5);  // left for the next run
 });
 
 test('"Which job?": the role picks one application; the roles listed by the script don\'t count as evidence', () => {
@@ -146,7 +140,7 @@ test('duplicates: a script-created row merges into the existing application; a r
   assert.equal(out.length, 2);
 });
 
-test('an email that talks to an AI changes no status and is kept from the review task', () => {
+test('an email that talks to an AI changes no status and is kept from the Claude review', () => {
   const { sheet } = sync([
     ['11/1/2026', 'Initech', 'Data Analyst', 'Applied', 'https://x'],
   ], [{
@@ -266,8 +260,7 @@ const CONDITIONAL = {
   body: 'Thank you for your application and interest in Initech!\nWe have received your submission, and our team will review it shortly. If there is an interest in moving forward, we will reach out to schedule an interview!\nThe recruiting team at Initech',
 };
 function answerSaved(sheet, gs, answer) {
-  sheet.getRange(2, gs.COL['Review Answer']).setValue(JSON.stringify(answer));
-  gs.applyReviewAnswers(sheet);
+  gs.applyReview(sheet, 2, JSON.stringify(answer));
   return sheet.rows()[0];
 }
 

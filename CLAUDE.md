@@ -40,7 +40,7 @@ for `gh` commands and `git push`) stop anything that matches a private term.
 - Tests: `cd tracker && npm test` and `npm run eval` (wrong must stay 0); `node --test "hooks/test/*.test.js"`.
 - **Claude eval when the Claude path changes.** `npm run eval` scores the code alone and counts a flagged email as
   safe, but in production flagged emails go to Claude. So a PR that changes the Claude prompt or schema
-  (`CLAUDE_SYSTEM`, `CLAUDE_SCHEMA`, `askClaude`), the checks on its answers (`applyReviewAnswers`, `applyAnswer`),
+  (`CLAUDE_SYSTEM`, `CLAUDE_SCHEMA`, `askClaude`), the checks on its answers (`applyReview`, `applyAnswer`),
   the redaction or trimming of what's sent, which emails are saved for review, the default model, or adds eval cases,
   also runs `npm run eval:compare` and puts the four result lines in the PR. The production row
   (code first, Claude review) must not get more wrong than on `main`. It needs the user's API key: start it in a

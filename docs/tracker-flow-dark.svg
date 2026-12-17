@@ -21,7 +21,7 @@
 <text x="340" y="149" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#E1F5EE">Jobs label</text>
 <text x="340" y="169" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#9FE1CB">Filter + tracked names</text>
 <rect x="460" y="130" width="180" height="56" rx="8" fill="#3C3489" stroke="#7F77DD" stroke-width="1"/>
-<text x="550" y="149" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#EEEDFE">Review task</text>
+<text x="550" y="149" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#EEEDFE">Claude review</text>
 <text x="550" y="169" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#CECBF6">Answers unclear emails</text>
 <rect x="250" y="220" width="180" height="56" rx="8" fill="#085041" stroke="#1D9E75" stroke-width="1"/>
 <text x="340" y="239" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#E1F5EE">Email sync</text>

@@ -1,5 +1,5 @@
 // What the script does today with ANTHROPIC_API_KEY set: the regex reads the email first, and anything it saves for
-// review goes to Claude through the script's own askClaude(), then through applyReviewAnswers().
+// review goes to Claude through the script's own askClaude(), then through applyReview().
 //
 //   npm run eval -- --parser=eval/parsers/hybrid-claude.js
 //
@@ -15,8 +15,7 @@ module.exports = {
     const text = sheet.getLastRow() >= 2 ? String(sheet.getRange(2, textCol).getValue() || '') : '';
     // Saved for review and not already marked UNCLEAR for you (those skip review in production too).
     if (text && text.indexOf(gs.UNCLEAR) !== 0) {
-      sheet.getRange(2, gs.COL['Review Answer']).setValue(reviewAnswer(text));
-      gs.applyReviewAnswers(sheet);
+      gs.applyReview(sheet, 2, reviewAnswer(text));
     }
     const row = sheet.rows()[0] || {};
     return { company: String(row.Company || ''), role: String(row.Role || ''), status: String(row.Status || ''),

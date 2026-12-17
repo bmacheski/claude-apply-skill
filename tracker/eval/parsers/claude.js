@@ -1,5 +1,5 @@
 // Claude first: every email, trimmed and redacted the way the script saves it for review, goes to Claude through
-// the script's own askClaude(), and the answer goes through applyReviewAnswers() (allowed statuses, company and role
+// the script's own askClaude(), and the answer goes through applyReview() (allowed statuses, company and role
 // must appear in the email, plain text only). If Claude's answer doesn't settle the email, the regex reads it
 // instead, so an API outage or an unclear answer still gets the script's own reading.
 //
@@ -30,8 +30,7 @@ module.exports = {
     gs.loadColumns(sheet);
     sheet.getRange(2, gs.COL['Status']).setValue('Needs review');
     sheet.getRange(2, gs.COL['Review Text']).setValue(entry);
-    sheet.getRange(2, gs.COL['Review Answer']).setValue(reviewAnswer(entry));
-    gs.applyReviewAnswers(sheet);
+    gs.applyReview(sheet, 2, reviewAnswer(entry));
     const got = rowOf(sheet);
     if (!got.flagged || !FALLBACK) return got;
     fellBack++;

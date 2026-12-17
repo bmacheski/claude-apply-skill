@@ -1,5 +1,5 @@
-// The "Review Text" column: emails the patterns can't fully handle are saved, trimmed, for the
-// scheduled Claude review task. These tests check when text is saved and what is (not) in it.
+// The "Review Text" column: emails the patterns can't fully handle are saved, trimmed, for
+// Claude's review. These tests check when text is saved and what is (not) in it.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('fast-check');
@@ -90,7 +90,7 @@ test('property: trimmed text is short, link-free, and never includes quoted repl
   }));
 });
 
-// ---- redaction: what the review task (an LLM) must not see ----
+// ---- redaction: what Claude's review must not see ----
 
 const ME = { MY_INFO: 'Sam, Rivera, sam.rivera@example.com, 555-201-7788' };
 const reviewOf = (email, props = ME) => {

@@ -1,13 +1,13 @@
-// The script can ask the Claude API itself (reviewWithClaude) instead of the scheduled review task. These tests use a
-// fake API: they check what is sent (no tools, the saved emails as data), and that whatever comes back still goes
-// through applyReviewAnswers' checks, so a hijacked reply can't do more than a hijacked review task could.
+// The script asks the Claude API itself (reviewWithClaude) about emails saved for review. These tests use a fake API:
+// they check what is sent (no tools, the saved emails as data), and that whatever comes back goes through
+// applyReview's checks, so a hijacked reply can cause at most one small, allowed change to its own row.
 // Made-up names only.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadScript, FakeSheet } = require('./harness');
 
 const SEP = '\n\n---\n\n';
-const COLS = ['Date Applied', 'Company', 'Role', 'Status', 'Posting Link', 'Location', 'Expected Salary', 'Posted Salary', 'Last Update', 'Last Change', 'Review Text', 'Review Answer'];
+const COLS = ['Date Applied', 'Company', 'Role', 'Status', 'Posting Link', 'Location', 'Expected Salary', 'Posted Salary', 'Last Update', 'Last Change', 'Review Text'];
 const row = (o) => COLS.map((h) => (o[h] === undefined ? '' : o[h]));
 const email = (subject, body, from = '(@acme.example)') => `Subject: ${subject}\nFrom: ${from}\nDate: 12/4/2026 9:30 AM\n${body}`;
 const REJECTION = email('Your application', 'Hi [me],\nThank you for applying to Initech for the Data Analyst role. Unfortunately we will not be moving forward.');
@@ -38,24 +38,21 @@ function run(rows, replies, props = { ANTHROPIC_API_KEY: 'test-key' }) {
   const sheet = new FakeSheet(rows.map(row));
   gs.loadColumns(sheet);
   const answered = gs.reviewWithClaude(sheet);
-  if (answered) gs.applyReviewAnswers(sheet);
   return { rows: sheet.rows(), api, answered };
 }
 
-test('without an API key nothing is sent and the row waits for the review task', () => {
+test('without an API key nothing is sent and the row waits in Review Text', () => {
   const { rows, api } = run([PLACEHOLDER], [answer([full({ company: 'Initech' })])], {});
   assert.equal(api.calls.length, 0);
   assert.equal(rows[0]['Review Text'], REJECTION);
-  assert.equal(rows[0]['Review Answer'], '');
 });
 
-test('a good answer is checked and applied like the review task\'s', () => {
+test('a good answer is checked and applied', () => {
   const { rows } = run([PLACEHOLDER], [answer([full({ company: 'Initech', role: 'Data Analyst', status: 'Rejected' })])]);
   assert.equal(rows[0].Company, 'Initech');
   assert.equal(rows[0].Role, 'Data Analyst');
   assert.equal(rows[0].Status, 'Rejected');
   assert.equal(rows[0]['Review Text'], '');
-  assert.equal(rows[0]['Review Answer'], '');
 });
 
 test('the request has no tools, carries the emails as data, and asks for the answer schema', () => {
@@ -99,7 +96,6 @@ test('rows already marked UNCLEAR (including emails that read like instructions 
 test('a refusal hands the row to you instead of asking again', () => {
   const { rows } = run([PLACEHOLDER], [answer([], 'refusal')]);
   assert.match(rows[0]['Review Text'], /^UNCLEAR - please review: \(Claude declined/);
-  assert.equal(rows[0]['Review Answer'], '');
 });
 
 test('the wrong number of answers hands the row to you', () => {
@@ -112,7 +108,6 @@ test('a rate limit or server error leaves the row as it was, to try again next r
   for (const code of [429, 500, 529]) {
     const { rows } = run([PLACEHOLDER], [{ code, body: '{}' }]);
     assert.equal(rows[0]['Review Text'], REJECTION);
-    assert.equal(rows[0]['Review Answer'], '');
   }
 });
 
@@ -128,13 +123,10 @@ test('at most MAX_ANSWER_ROWS rows are sent in one run', () => {
   assert.equal(api.calls.length, 20);
 });
 
-test('an unclear answer is written on its own, as the review task would', () => {
-  const gs = loadScript({ ANTHROPIC_API_KEY: 'k' });
-  gs.UrlFetchApp = fakeApi([answer([full({ company: 'Initech', unclear: 'newsletter' })])]);
-  const sheet = new FakeSheet([row(PLACEHOLDER)]);
-  gs.loadColumns(sheet);
-  gs.reviewWithClaude(sheet);
-  assert.deepEqual(JSON.parse(sheet.rows()[0]['Review Answer']), [{ unclear: 'newsletter' }]);
+test('an unclear answer changes nothing and leaves the row for you, with the reason', () => {
+  const { rows } = run([PLACEHOLDER], [answer([full({ company: 'Initech', unclear: 'newsletter' })])]);
+  assert.equal(rows[0].Company, PLACEHOLDER.Company);
+  assert.match(rows[0]['Review Text'], /^UNCLEAR - please review: \(the reviewer was unsure: newsletter\)/);
 });
 
 test('a </saved_emails> tag inside an email is stripped before sending to Claude', () => {

@@ -1,5 +1,5 @@
-// The production pipeline with a local model in place of the Claude review task: Code.gs's regex handles the
-// email first; anything it saves for review goes to Ollama, and the answer goes through applyReviewAnswers().
+// The production pipeline with a local model in place of Claude's review: Code.gs's regex handles the
+// email first; anything it saves for review goes to Ollama, and the answer goes through applyReview().
 //
 //   npm run eval -- --parser=eval/parsers/hybrid.js
 //
@@ -19,15 +19,14 @@ module.exports = {
     // No row: the regex ignored the email, so there's nothing to review.
     const text = sheet.getLastRow() >= 2 ? String(sheet.getRange(2, textCol).getValue() || '') : '';
 
-    // Saved for review, and not already marked UNCLEAR for you (those skip the review task in production too).
+    // Saved for review, and not already marked UNCLEAR for you (those skip Claude's review in production too).
     if (text && text.indexOf(gs.UNCLEAR) !== 0) {
       let entry = text;
       if (FULL) {
         entry = `Subject: ${email.subject}\nFrom: ${email.from}\nDate: ${text.match(/^Date: (.*)$/m)?.[1] || ''}\n${email.body}`;
         sheet.getRange(2, textCol).setValue(entry);
       }
-      sheet.getRange(2, gs.COL['Review Answer']).setValue(await reviewAnswer(entry));
-      gs.applyReviewAnswers(sheet);
+      gs.applyReview(sheet, 2, await reviewAnswer(entry));
     }
 
     const row = sheet.rows()[0] || {};
