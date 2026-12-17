@@ -145,8 +145,11 @@ error, a bot check, a blocked request) leaves the row alone and tries again the 
 - Some sites build the job page in the browser, so the page the script reads has no job text. iCIMS links are read
   through iCIMS's iframe view, which has the text; an UltiPro page counts as live when it carries the job's own data;
   without it, the script asks the UltiPro board for its list of open jobs (the list its own search page loads): a job
-  missing from a complete list is removed, and a list it can't load whole is can't tell. Other sites like this show
-  **can't tell**: check those links yourself now and then.
+  missing from a complete list is removed, and a list it can't load whole is can't tell. A Dayforce page counts as live
+  when it carries the job's own data (a missing job answers 404); a Paycom page when its title names the job.
+  Hirebridge apply links are checked through the job-details page, which is live when its job-title field is filled and
+  removed when it's empty. A careers page with a Paycor job built in (`?gnk=job&gni=`) is checked on Paycor's own job
+  page. Other sites like this show **can't tell**: check those links yourself now and then.
 - LinkedIn links are never checked (its terms forbid it). Sites that show a normal-looking page after a job closes
   aren't caught either: set those links to NA yourself.
 

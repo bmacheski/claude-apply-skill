@@ -1756,6 +1756,16 @@ function postingState(url) {
   if ((m = path.match(/^(https:\/\/[^\/]+\.icims\.com)\/jobs\/(\d+)/))) {
     url = m[1] + '/jobs/' + m[2] + '/job?in_iframe=1';
   }
+  // Hirebridge's apply link sends programs to a sign-in page; its job-details page shows the job.
+  if ((m = url.match(/^(https:\/\/recruit\.hirebridge\.com\/v3)\/applicationv2\/[a-z]+\.aspx\?(?=.*\bcid=(\d+))(?=.*\bjid=(\d+))/i))) {
+    url = m[1] + '/Jobs/JobDetails.aspx?cid=' + m[2] + '&jid=' + m[3];
+  }
+  // A company careers page with a Paycor (Newton) job built in ("...?gnk=job&gni=<id>") looks the same whether or
+  // not the job exists, so read the Paycor client ID from the page and check Paycor's own job page instead.
+  if ((m = url.match(/[?&]gnk=job&gni=([0-9a-f]{32})/i)) && !/recruitingbypaycor\.com\//i.test(path)) {
+    var client = paycorClientOf(url);
+    if (client) url = 'https://recruitingbypaycor.com/career/JobIntroduction.action?clientId=' + client + '&id=' + m[1];
+  }
 
   // A company careers page with Greenhouse embedded (e.g. brightlane.com/careers?gh_jid=123).
   // The page loads the same whether or not the job exists, so read the board name from it
@@ -1794,6 +1804,24 @@ function postingState(url) {
       if (!pid) return 'unknown';
       var jid = decodeURIComponent(pid[1]).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       return new RegExp('"jobId"\\s*:\\s*"' + jid + '"', 'i').test(text) ? 'live' : 'unknown';
+    }
+    // Dayforce builds the page in the browser, but a live job's page carries its own data ("jobPostingId":21298).
+    // A job that doesn't exist answers 404, caught above. The data sits near the end of a ~400 KB page, past the
+    // 300 KB read limit, so this one reads the whole page.
+    var dfid = url.match(/^https:\/\/jobs\.dayforcehcm\.com\/.*\/jobs\/(\d+)/i);
+    if (dfid) return new RegExp('"jobPostingId"\\s*:\\s*"?' + dfid[1] + '\\b').test(res.getContentText()) ? 'live' : 'unreadable';
+    // Paycom builds the page in the browser too: a live job's page is titled with the job ("Data Analyst -
+    // Remote"); a page that only says "Loading..." can't say either way.
+    if (/^https:\/\/www\.paycomonline\.net\/v4\/ats\//i.test(url)) {
+      var ptitle = ((text.match(/<title[^>]*>([^<]*)/i) || [])[1] || '').trim();
+      return ptitle && !/^loading/i.test(ptitle) ? 'live' : 'unreadable';
+    }
+    // Hirebridge's job page always carries a lot of form text, so read its job-title field: filled for a live job,
+    // empty when the job ID shows nothing.
+    if (/^https:\/\/recruit\.hirebridge\.com\/v3\/Jobs\/JobDetails\.aspx/i.test(url)) {
+      var htitle = text.match(/id="[^"]*_jobtitle"[^>]*>([^<]*)</i);
+      if (!htitle) return 'unreadable';
+      return htitle[1].trim() ? 'live' : removed('Hirebridge shows no job at this link');
     }
     // UltiPro builds the page in the browser from the job's data, which a live job's page carries. Without it
     // the page alone can't say either way (it may only be telling an unknown browser it isn't supported), so
@@ -1841,6 +1869,14 @@ function workdayListed(board, job) {
   });
   if (found) return true;
   return json.total > json.jobPostings.length ? null : false;  // more hits than shown: can't be sure
+}
+
+// The Paycor (Newton) client ID a careers page loads its jobs with ("...clientId=8a78...", 32 hex), or ''.
+function paycorClientOf(url) {
+  var res = fetchPolitely(url, 'text/html');
+  if (!res || res.getResponseCode() !== 200) return '';
+  var m = res.getContentText().slice(0, 300000).match(/\bclientId["']?\s*[=:]\s*["']?([0-9a-f]{32})\b/i);
+  return m ? m[1] : '';
 }
 
 // Whether an UltiPro board ("https://recruiting.ultipro.com/<tenant>/JobBoard/<board id>/...") lists a job
