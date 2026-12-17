@@ -1,4 +1,4 @@
-// Review Text (what the review task reads) hides people: your own details and any recruiter's name,
+// Review Text (what Claude's review reads) hides people: your own details and any recruiter's name,
 // including names their address doesn't show.
 const test = require('node:test');
 const assert = require('node:assert/strict');

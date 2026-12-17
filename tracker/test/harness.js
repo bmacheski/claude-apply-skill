@@ -6,7 +6,7 @@ const vm = require('vm');
 
 const CODE = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 
-const HEADERS = ['Date Applied', 'Company', 'Role', 'Status', 'Posting Link', 'Location', 'Expected Salary', 'Posted Salary', 'Last Update', 'Last Change', 'Review Text', 'Review Answer', 'Posting Check'];
+const HEADERS = ['Date Applied', 'Company', 'Role', 'Status', 'Posting Link', 'Location', 'Expected Salary', 'Posted Salary', 'Last Update', 'Last Change', 'Review Text', 'Posting Check'];
 
 // A fresh copy of the script each time, so no state leaks between tests.
 // `props` are script properties (e.g. { MY_INFO: 'Sam, Rivera' }).

@@ -12,7 +12,7 @@ const BOXES = [
   [40, 40, 180, 56, '/apply', 'Adds row as Applied', 'claude'],
   [250, 40, 180, 56, 'Gmail inbox', 'Job emails arrive', 'plain'],
   [250, 130, 180, 56, 'Jobs label', 'Filter + tracked names', 'script'],
-  [460, 130, 180, 56, 'Review task', 'Answers unclear emails', 'claude'],
+  [460, 130, 180, 56, 'Claude review', 'Answers unclear emails', 'claude'],
   [250, 220, 180, 56, 'Email sync', 'Hourly on weekdays', 'script'],
   [460, 220, 180, 56, 'Posting check', 'Still live or removed?', 'script'],
   [40, 330, 600, 70, 'Applications sheet', 'Applied → Interviewing, Rejected or Posting removed', 'plain'],

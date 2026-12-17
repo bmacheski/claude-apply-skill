@@ -1,6 +1,6 @@
-// Asks a local model (Ollama) to read one saved email and returns a Review Answer string, the same JSON the
-// review task writes: [{"company":..,"role":..,"status":..}] or [{"unclear":..}]. Code.gs's own
-// applyReviewAnswers() then checks it, so the eval scores the model exactly as production would.
+// Asks a local model (Ollama) to read one saved email and returns a review answer string, the same JSON
+// Claude returns: [{"company":..,"role":..,"status":..}] or [{"unclear":..}]. Code.gs's own
+// applyReview() then checks it, so the eval scores the model exactly as production would.
 //
 //   OLLAMA_URL    default http://127.0.0.1:11434
 //   OLLAMA_MODEL  default qwen2.5:7b
@@ -82,7 +82,7 @@ async function chat(emailText) {
   return (await res.json()).message.content;
 }
 
-// The Review Answer string for one email. A reply that isn't the expected JSON is passed through as is, so
+// The review answer string for one email. A reply that isn't the expected JSON is passed through as is, so
 // Code.gs refuses it the way it would refuse a broken answer in production.
 async function reviewAnswer(emailText) {
   const t0 = Date.now();

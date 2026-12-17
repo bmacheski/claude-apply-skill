@@ -7,7 +7,7 @@ which is gitignored).
 
 - `/apply` adds a row through Claude's Google Sheets connector once it sees you've submitted (it watches the tab for
   the confirmation page; you can also just tell it).
-- The Apps Script below updates statuses from job emails hourly on weekdays; after each email sync it checks a small batch of Posting Links (6 per run, at most 2 per job site, each link once a day) and marks taken-down jobs "Posting removed". If the Sheet has a **Posting Check** column (column M; type the header yourself on an existing Sheet), each check writes its time and result there: `live`, `removed`, `unknown` (the site blocked the check or gave no clear answer), or `can't tell` (the page loads but shows no job text, as with apply-only forms and pages built by JavaScript); the last two are retried the next day. Only what the page shows a reader counts: the reCAPTCHA on an apply form, a CDN's background bot-check script and "job not found" messages kept in a page's scripts are ignored. LinkedIn links read "not checked", since LinkedIn is never fetched. The column only shows results; clearing or editing it doesn't change which links are checked. There is no web app and no public URL.
+- The Apps Script below updates statuses from job emails hourly on weekdays; after each email sync it checks a small batch of Posting Links (6 per run, at most 2 per job site, each link once a day) and marks taken-down jobs "Posting removed". If the Sheet has a **Posting Check** column (column L; type the header yourself on an existing Sheet), each check writes its time and result there: `live`, `removed`, `unknown` (the site blocked the check or gave no clear answer), or `can't tell` (the page loads but shows no job text, as with apply-only forms and pages built by JavaScript); the last two are retried the next day. Only what the page shows a reader counts: the reCAPTCHA on an apply form, a CDN's background bot-check script and "job not found" messages kept in a page's scripts are ignored. LinkedIn links read "not checked", since LinkedIn is never fetched. The column only shows results; clearing or editing it doesn't change which links are checked. There is no web app and no public URL.
 
 ## From a blank slate
 Everything, in order. **You** marks steps only you can do (sign-ins, approvals, keys); Claude Code can do the rest
@@ -23,17 +23,15 @@ if you ask it to set things up from this file.
    editor and approve permissions when **setup** runs; Claude can push `Code.gs` with clasp once you've signed in to
    clasp. `setup` adds the Applications tab with its headers, the Jobs label and the hourly trigger. The Activity tab
    appears with the first status change; the audit adds its Check column.
-6. **You:** add the script properties: at least `MY_INFO`, and `ANTHROPIC_API_KEY` if you want the script to ask
-   Claude about unclear emails (recommended).
-7. **No API key?** Claude creates the review task from [`tasks/review-emails.md`](../tasks/review-emails.md); you set
-   its permission mode to **Manual**.
-8. **The audit (optional):**
+6. **You:** add the script properties: at least `MY_INFO`, and `ANTHROPIC_API_KEY` so the script can ask Claude
+   about emails it can't work out (without it, those wait in Review Text for you).
+7. **The audit (optional):**
    - **You:** install the Claude GitHub App on your copy of the repo only, and turn on **Settings → Actions → General →
      Allow GitHub Actions to create and approve pull requests**.
    - Claude creates the cloud task from [`tasks/audit-activity.md`](../tasks/audit-activity.md), with only the Google
      Sheets connector. See [tasks/README.md](../tasks/README.md).
-9. Claude: `cd tracker && npm install && npm test && npm run eval` to confirm everything passes.
-10. Apply to a job: `/apply <url>`.
+8. Claude: `cd tracker && npm install && npm test && npm run eval` to confirm everything passes.
+9. Apply to a job: `/apply <url>`.
 
 ## 1. Install the script
 1. Open the Sheet → **Extensions → Apps Script**.
@@ -173,14 +171,12 @@ Before it's saved, personal details are replaced, since an LLM reads this text:
 
 Company names, role titles and the wording that gives the status are kept. This is pattern-based: it catches the
 usual formats, not every possible one. The main protection is that little is sent: only emails the script
-couldn't work out, trimmed, and only to Claude (the Claude API under your own Console account, or your Claude plan if
-you use the scheduled task).
+couldn't work out, trimmed, and only to the Claude API under your own Console account.
 
 Claude answers each saved email with one small JSON answer (company, role, status, or "unclear"). It never edits rows
-and never reads Gmail. There are two ways to run it: the **Claude API** (recommended) or a **scheduled task** in the
-Claude desktop app.
+and never reads Gmail.
 
-### Recommended: the script asks the Claude API (no tools)
+### The script asks the Claude API (no tools)
 The script sends the saved emails to the Claude API itself, with no tools at all, so a hijacked reply can only be text
 that the checks below refuse. Answers are checked and applied in the same hourly run. It needs API credits (separate
 from a Claude plan): pennies a month on Haiku.
@@ -189,18 +185,12 @@ from a Claude plan): pennies a month on Haiku.
    Optional: `CLAUDE_MODEL` = `claude-haiku-5-5` (cheapest) or another model; the default is `claude-opus-5-5`.
 3. In the editor, run **testClaudeReview**. The log should show an Initech / Data Analyst / Rejected answer and an
    `unclear` answer for the email that gives the AI orders. It doesn't touch the Sheet.
-4. If you set up the scheduled task, pause it in the Claude app.
 
 Errors show in the script's Executions log; rows Claude can't answer are marked UNCLEAR for you. Delete the property
-to stop calling the API.
+to stop calling the API: saved emails then wait in Review Text until it's back.
 
-### Without an API key: the scheduled task
-The scheduled task **"Job tracker: review saved emails"** (its instructions: [`tasks/review-emails.md`](../tasks/review-emails.md)) in the Claude desktop app (weekdays around 6:10 PM; it uses
-your Claude plan, no API credits) reads those cells through the Sheets connector and writes its answers into
-**Review Answer** (column L); the script checks and applies them at its next hourly run. It runs only while the app is
-open and the computer is on; a missed run happens at next launch. You can also start it any time with **Run now** in
-the app's Scheduled list. It runs with your connectors available, and only its prompt keeps it to the Sheet, so set
-its permission mode to **Manual** (Edit on the task's page): a run that strays then stops at a prompt.
+Review Text can be hidden (right-click column K → Hide column) to keep the Sheet narrow; the script still uses it.
+Unhide it to read why a row was flagged.
 
 ### What the script checks before applying an answer
 - the status must be Applied, Interview? or Rejected, and it only moves forward, unless it corrects a status set by
@@ -310,7 +300,7 @@ belong in it.
 - `test/review.test.js`: when emails are saved to Review Text, and how they're trimmed and redacted.
 - `test/redaction.test.js`: whose names are hidden in Review Text: yours, and a recruiter's even when their address
   doesn't show it ("Name | Company", a name over a company mailbox, a name under "Regards,").
-- `test/answers.test.js`: the review task's answers, including hostile ones (prompt injection): what's refused, and a
+- `test/answers.test.js`: Claude's review answers, including hostile ones (prompt injection): what's refused, and a
   property test that whatever the answers say, the rules hold.
 - `test/claude.test.js`: the script asking the Claude API itself (fake API): no tools sent, hostile replies refused by the
   same checks, refusals and errors handled.
@@ -339,7 +329,7 @@ written to look like real ones (`eval/emails.json`, made-up names). Run `npm run
 case, `-- --json` to save results). Each email ends up:
 
 - **correct**: company, role and status all right.
-- **flagged**: something's missing or wrong, but the email was saved to Review Text, so the review task fixes it.
+- **flagged**: something's missing or wrong, but the email was saved to Review Text, so Claude's review fixes it.
 - **wrong**: something's wrong and nothing flagged it. This is the number that matters: keep it at 0.
 
 The eval doesn't fail the build. It's for decisions: whether a parsing change helped, and whether more of the
@@ -348,7 +338,7 @@ the same `parse(email)` shape as `regex.js` and run `npm run eval -- --parser=ev
 When a real email is parsed wrong, add a made-up version of it to `eval/emails.json` too.
 
 A local model can be scored the same way, through [Ollama](https://ollama.com) (`ollama pull qwen2.5:7b` first):
-- `npm run eval:hybrid`: the pipeline as it is, with the local model in place of the Claude review task.
+- `npm run eval:hybrid`: the pipeline as it is, with the local model in place of Claude's review.
   `HYBRID_INPUT=full` gives it the whole email instead of the trimmed, redacted text.
 - `npm run eval:ollama`: the local model reads every email, with no patterns.
 `OLLAMA_MODEL` picks another model. Both run the model's answers through the script's own checks.
@@ -428,7 +418,7 @@ checked, case is ignored, and only whole words match.
 
 ### If something looks wrong
 A row changed that you didn't expect, a burst of UNCLEAR rows, or spending you can't explain:
-1. **Stop the AI:** delete `ANTHROPIC_API_KEY` from Script properties (and pause the scheduled task, if you use it).
+1. **Stop the AI:** delete `ANTHROPIC_API_KEY` from Script properties.
 2. **See what happened:** the row's Last Change and the note on its Status cell name the email behind each change;
    the Apps Script Executions log shows each run and any errors; the Console's Usage page shows API calls.
 3. **Undo it:** File → Version history in the Sheet restores any earlier version.

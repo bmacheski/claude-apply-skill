@@ -107,8 +107,7 @@ test("the Claude review's fills are noted as its own, and its writes are never c
   const text = String(sheet.getRange(2, col(gs, 'Review Text')).getValue());
   // The email doesn't name the company, so the review can only fill the role.
   assert.equal(sheet.rows()[0].Role, '');
-  sheet.getRange(2, col(gs, 'Review Answer')).setValue(JSON.stringify([{ role: 'Frontend Lead', status: 'Interview?' }]));
-  gs.applyReviewAnswers(sheet);
+  gs.applyReview(sheet, 2, JSON.stringify([{ role: 'Frontend Lead', status: 'Interview?' }]));
   assert.match(text, /Frontend Lead/);
   assert.match(sheet.getRange(2, col(gs, 'Role')).getNote(), /^Filled by script \(Claude review\) on .*\nValue: Frontend Lead/);
   assert.equal(corrections(sheet), null);  // the script wrote it, you didn't

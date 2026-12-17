@@ -5,7 +5,7 @@
 //   2. For a new row, Claude reads the trimmed, redacted email through the script's own askClaude(). Its company and
 //      role replace the code's when they pass the same checks a review answer gets: plain text, found in the email,
 //      not a job site. Otherwise the code's values stay.
-//   3. If the code saved the email for review, that same answer goes through applyReviewAnswers(), as today.
+//   3. If the code saved the email for review, that same answer goes through applyReview(), as today.
 //
 // One Claude call per new row. See claude-client.js for ANTHROPIC_API_KEY and CLAUDE_MODEL.
 //
@@ -35,8 +35,7 @@ module.exports = {
     if (role && grounded(role)) sheet.getRange(2, col('Role')).setValue(role);
 
     if (saved && saved.indexOf(gs.UNCLEAR) !== 0) {
-      sheet.getRange(2, col('Review Answer')).setValue(raw);
-      gs.applyReviewAnswers(sheet);
+      gs.applyReview(sheet, 2, raw);
     }
     const row = sheet.rows()[0] || {};
     return { company: String(row.Company || ''), role: String(row.Role || ''), status: String(row.Status || ''),

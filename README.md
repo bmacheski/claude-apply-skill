@@ -16,9 +16,9 @@ Sheet of every application up to date from your email.
   - checks a few posting links and marks jobs that were taken down: through the job boards' own APIs where they have
     one (Greenhouse, Lever, Ashby, SmartRecruiters, Workday, Workable, BambooHR, and UltiPro's open-jobs list),
     otherwise by reading what the careers page shows;
-  - sends emails it can't work out, with personal details removed, to Claude for an answer: through the Claude API with
-    no tools (when an API key is set), or a scheduled Claude task otherwise. Claude never reads Gmail; the script checks
-    every answer before applying it.
+  - sends emails it can't work out, with personal details removed, to Claude for an answer, through the Claude API
+    with no tools. Claude never reads Gmail; the script checks every answer before applying it. Without an API key,
+    those emails wait in the Sheet for you.
 - **The Activity audit** checks the tracker's own work. A Claude cloud scheduled task runs on weekday evenings, even
   with your computer off. It runs fixed rules (`tracker/audit/`) on new lines in the Activity tab, reads the rest, and
   marks each line in a Check column: ✓, ⚠ with the reason, or ✓ corrected later. For a script bug it can reproduce,
@@ -28,12 +28,12 @@ Sheet of every application up to date from your email.
 <!-- Drawn by docs/tracker-flow.js: edit it, then run node docs/tracker-flow.js -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/tracker-flow-dark.svg">
-  <img src="docs/tracker-flow-light.svg" width="680" alt="/apply adds a row to the Applications sheet. Gmail job emails get the Jobs label, and the hourly email sync reads them and updates the sheet. After each sync the posting check tests a few posting links. A Claude review task answers emails the sync can't work out. Every change is logged in the Activity tab, which a Claude audit checks on weekday evenings, pushing any fix to GitHub as a pull request for you to review.">
+  <img src="docs/tracker-flow-light.svg" width="680" alt="/apply adds a row to the Applications sheet. Gmail job emails get the Jobs label, and the hourly email sync reads them and updates the sheet. After each sync the posting check tests a few posting links. Claude, through the API with no tools, answers emails the sync can't work out. Every change is logged in the Activity tab, which a Claude audit checks on weekday evenings, pushing any fix to GitHub as a pull request for you to review.">
 </picture>
 
 - **Jobs label:** the script adds it to mail from hiring systems or with job phrases (one list in `Code.gs`),
   and to mail that names a company already in the sheet. No Gmail filter to keep up.
-- **Review task:** emails the sync can't work out go to Claude with personal details removed; the script
+- **Claude review:** emails the sync can't work out go to Claude with personal details removed; the script
   checks every answer before using it.
 - **Statuses** move Applied → Interviewing → Rejected, or Posting removed when the posting check finds the job gone.
 
@@ -72,7 +72,7 @@ tracker/
   test/               Node tests for Code.gs, with fake Sheets and Gmail
   audit/              fixed rules that spot likely mistakes in the Activity tab
   eval/               labeled emails (made-up names), a scorer, and runs comparing the code with Claude
-tasks/                instructions for the two Claude scheduled tasks (templates; your details stay out)
+tasks/                instructions for the Activity audit's scheduled task (a template; your details stay out)
 docs/                 the README diagram (tracker-flow.js draws both SVGs)
 hooks/                privacy checks: commits, commit messages and branch names, plus PR text via a Claude Code hook
 .github/              workflows (tests on every PR; PRs for the audit's audit-fix-* branches) and the PR template

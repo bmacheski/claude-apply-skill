@@ -1,6 +1,6 @@
 // Asks Claude about one saved email through Code.gs's own askClaude(): the same system prompt, schema, model
 // settings and answer format the script uses in production. Only the HTTP call is swapped: UrlFetchApp.fetch is
-// synchronous in Apps Script, so here it runs in a child process. The answer then goes through applyReviewAnswers(),
+// synchronous in Apps Script, so here it runs in a child process. The answer then goes through applyReview(),
 // so the eval scores Claude exactly as the script would use it.
 //
 //   ANTHROPIC_API_KEY  required; `npm run eval:compare` asks for it. Never printed or saved.
@@ -43,7 +43,7 @@ process.on('exit', () => {
     `${stats.input} input + ${stats.output} output tokens` + (stats.failed ? `, ${stats.failed} without an answer` : ''));
 });
 
-// One saved email (as Review Text holds it) -> a Review Answer string, or an unclear answer when Claude gave none.
+// One saved email (as Review Text holds it) -> a review answer string, or an unclear answer when Claude gave none.
 function reviewAnswer(entry) {
   stats.calls++;
   const r = gs.askClaude(KEY, MODEL, [entry]);

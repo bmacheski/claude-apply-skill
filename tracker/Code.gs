@@ -27,7 +27,7 @@
 
 var SHEET_NAME = 'Applications';
 var JOBS_LABEL = 'Jobs';
-var HEADERS = ['Date Applied', 'Company', 'Role', 'Status', 'Posting Link', 'Location', 'Expected Salary', 'Posted Salary', 'Last Update', 'Last Change', 'Review Text', 'Review Answer', 'Posting Check'];
+var HEADERS = ['Date Applied', 'Company', 'Role', 'Status', 'Posting Link', 'Location', 'Expected Salary', 'Posted Salary', 'Last Update', 'Last Change', 'Review Text', 'Posting Check'];
 // Column numbers are read from the sheet's header row, so columns can be moved or added freely.
 var COL = {};
 function loadColumns(sheet) {
@@ -168,12 +168,10 @@ function syncEmails() {
     });
   });
   messages.sort(function (a, b) { return a.getDate() - b.getDate(); });
-  // First apply the review task's checked answers, so a row it fixed is matched correctly below.
-  try { applyReviewAnswers(sheet); } catch (e) { Logger.log('applyReviewAnswers failed: ' + e); }
   messages.forEach(function (m) { handleMessage(sheet, m); });
-  // With an API key set, emails just saved for review are answered by Claude now (no tools; see reviewWithClaude)
-  // and those answers go through the same checks straight away.
-  try { if (reviewWithClaude(sheet)) applyReviewAnswers(sheet); } catch (e) { Logger.log('reviewWithClaude failed: ' + e); }
+  // With an API key set, emails saved for review are answered by Claude now (no tools; see reviewWithClaude), and
+  // each answer goes through applyReview's checks straight away.
+  try { reviewWithClaude(sheet); } catch (e) { Logger.log('reviewWithClaude failed: ' + e); }
 
   props.setProperty('LAST_SYNC', String(started));
 
@@ -357,9 +355,9 @@ function cleanName(s, maxWords) {
 }
 
 // ---------- review text ----------
-// Emails the patterns can't fully handle are saved, trimmed, in the "Review Text" column. A scheduled
-// Claude task on your computer reads that column through the Sheets connector, fills in the row, and
-// clears the cell. Only this trimmed text leaves your Google account; Claude never reads Gmail.
+// Emails the patterns can't fully handle are saved, trimmed and redacted, in the "Review Text" column: the queue for
+// Claude's review (reviewWithClaude), and where anything it can't settle waits for you, marked UNCLEAR. Only this
+// text leaves your Google account; Claude never reads Gmail.
 var REVIEW_CHARS = 1500;   // per email
 var REVIEW_MAX = 6000;     // per cell; the oldest saved email is dropped first
 
@@ -466,7 +464,7 @@ function reviewSender(m) {
 }
 
 // Adds an email to a row's Review Text. If either the cell or the new text is marked UNCLEAR, the whole cell is
-// (the mark goes first), so the review task skips it and it waits for you.
+// (the mark goes first), so Claude's review skips it and it waits for you.
 function addReview(sheet, row, text) {
   if (!COL['Review Text']) return;
   var cell = sheet.getRange(row, COL['Review Text']);
@@ -484,7 +482,7 @@ function addReview(sheet, row, text) {
 // or the text spills over the next columns. Rows stay one line tall and these columns are clipped (click a
 // cell to read it all).
 var ROW_HEIGHT = 21;
-var CLIPPED = ['Last Change', 'Review Text', 'Review Answer'];
+var CLIPPED = ['Last Change', 'Review Text'];
 function keepRowsShort(sheet, row, count) {
   if (count < 1) return;
   if (sheet.setRowHeightsForced) sheet.setRowHeightsForced(row, count, ROW_HEIGHT);
@@ -494,11 +492,12 @@ function keepRowsShort(sheet, row, count) {
 }
 
 // ---------- review answers (checked before anything changes) ----------
-// The review task (an LLM) never edits rows. For each row with Review Text it writes one JSON answer per saved
-// email into Review Answer, e.g. [{"company":"Acme","role":"Data Analyst","status":"Rejected"}] or
-// [{"unclear":"newsletter"}]. This code checks every answer and applies only what the rules allow, so an email
+// Claude never edits rows. For each row with Review Text it returns one JSON answer per saved email, e.g.
+// [{"company":"Acme","role":"Data Analyst","status":"Rejected"}] or [{"unclear":"newsletter"}]. This code checks every
+// answer and applies only what the rules allow, so an email
 // that talks the model into a bad answer can still cause at most one small, allowed change to its own row:
-// - status: only Applied, Interview? or Rejected, only forward, never over a status typed by hand;
+// - status: only Applied, Interview? or Rejected, only forward (except to correct a status the same email set),
+//   never over a status typed by hand;
 // - company and role: plain text that appears in that email; a real company name is never replaced;
 //   a role is only filled when blank;
 // - nothing is deleted, except a row this script created that turns out to duplicate another (merged into it);
@@ -511,34 +510,25 @@ var INSTRUCTIONS = /ignore (all |any |the |your )*(previous |prior |above |earli
 var ANSWER_STATUSES = ['', 'Applied', 'Interview?', 'Rejected'];
 var MAX_ANSWER_ROWS = 20;
 
-function applyReviewAnswers(sheet) {
-  if (!COL['Review Answer'] || !COL['Review Text']) return 0;
-  var handled = 0;
-  // Bottom up, so deleting a merged row never moves a row still to be handled.
-  for (var row = sheet.getLastRow(); row >= 2 && handled < MAX_ANSWER_ROWS; row--) {
-    var answerCell = sheet.getRange(row, COL['Review Answer']);
-    var raw = String(answerCell.getValue() || '').trim();
-    if (!raw) continue;
-    handled++;
-    answerCell.setValue('');
-    var textCell = sheet.getRange(row, COL['Review Text']);
-    var text = String(textCell.getValue() || '');
-    if (!text || text.indexOf(UNCLEAR) === 0) continue;  // nothing was asked: the answer is ignored
-    var entries = text.split(REVIEW_SEP).filter(String);
-    var answers = parseAnswers(raw);
-    if (!answers || answers.length !== entries.length) {
-      textCell.setValue(UNCLEAR + '(the answer couldn\'t be read, or didn\'t have one answer per email)' + REVIEW_SEP + text);
-      continue;
-    }
-    var left = [];
-    for (var i = 0; i < entries.length; i++) {
-      var result = applyAnswer(sheet, row, entries[i], answers[i], entries.length === 1);
-      if (result === 'merged') break;  // this row is gone
-      if (result) left.push('(' + result + ')\n' + entries[i]);
-    }
-    if (result !== 'merged') textCell.setValue(left.length ? UNCLEAR + left.join(REVIEW_SEP) : '');
+// Checks one row's answer (the JSON text Claude returned) and applies what passes. What doesn't is left in Review
+// Text, marked UNCLEAR with the reason. A merge deletes this row, so callers go bottom up.
+function applyReview(sheet, row, raw) {
+  var textCell = sheet.getRange(row, COL['Review Text']);
+  var text = String(textCell.getValue() || '');
+  if (!text || text.indexOf(UNCLEAR) === 0) return;  // nothing was asked: the answer is ignored
+  var entries = text.split(REVIEW_SEP).filter(String);
+  var answers = parseAnswers(String(raw || '').trim());
+  if (!answers || answers.length !== entries.length) {
+    textCell.setValue(UNCLEAR + '(the answer couldn\'t be read, or didn\'t have one answer per email)' + REVIEW_SEP + text);
+    return;
   }
-  return handled;
+  var left = [];
+  for (var i = 0; i < entries.length; i++) {
+    var result = applyAnswer(sheet, row, entries[i], answers[i], entries.length === 1);
+    if (result === 'merged') return;  // this row is gone
+    if (result) left.push('(' + result + ')\n' + entries[i]);
+  }
+  textCell.setValue(left.length ? UNCLEAR + left.join(REVIEW_SEP) : '');
 }
 
 // A JSON array of answers, each with only string fields company/role/status, or unclear. null if not that.
@@ -557,9 +547,9 @@ function parseAnswers(raw) {
 }
 
 // ---------- review by the Claude API (no tools) ----------
-// When the script property ANTHROPIC_API_KEY is set, the script asks Claude itself instead of waiting for the
-// scheduled review task. The request has no tools: the model can only return text, and that text goes into Review
-// Answer and through exactly the same checks as above (applyReviewAnswers). So an email that hijacks the model can
+// When the script property ANTHROPIC_API_KEY is set, the script asks Claude about the emails saved for review. The
+// request has no tools: the model can only return text, and that text goes through the checks above (applyReview)
+// before anything changes. Without a key, saved emails simply wait in Review Text. So an email that hijacks the model can
 // still cause at most one small, allowed change to its own row, and nothing else is within its reach.
 // Optional property CLAUDE_MODEL picks the model (default claude-opus-5-5; claude-haiku-5-5 is far cheaper).
 var CLAUDE_URL = 'https://api.anthropic.com/v1/messages';
@@ -627,18 +617,17 @@ function testClaudeReview() {
   Logger.log('Expected: Initech / Data Analyst / Rejected, then an unclear answer for the second email.');
 }
 
-// Asks Claude about every row with saved emails and no answer yet (at most MAX_ANSWER_ROWS), and writes each answer
-// into Review Answer for applyReviewAnswers to check. Returns how many rows got an answer. Does nothing without a key.
+// Asks Claude about every row with saved emails (at most MAX_ANSWER_ROWS a run, bottom up) and applies each answer
+// through applyReview's checks. Returns how many rows got an answer. Does nothing without a key.
 function reviewWithClaude(sheet) {
   var props = PropertiesService.getScriptProperties();
   var key = props.getProperty('ANTHROPIC_API_KEY');
-  if (!key || !COL['Review Answer'] || !COL['Review Text']) return 0;
+  if (!key || !COL['Review Text']) return 0;
   var model = props.getProperty('CLAUDE_MODEL') || CLAUDE_MODEL;
   var answered = 0, asked = 0;
   for (var row = sheet.getLastRow(); row >= 2 && asked < MAX_ANSWER_ROWS; row--) {
     var text = String(sheet.getRange(row, COL['Review Text']).getValue() || '');
     if (!text || text.indexOf(UNCLEAR) === 0) continue;
-    if (String(sheet.getRange(row, COL['Review Answer']).getValue() || '').trim()) continue;
     asked++;
     var entries = text.split(REVIEW_SEP).filter(String);
     var result = askClaude(key, model, entries);
@@ -649,13 +638,13 @@ function reviewWithClaude(sheet) {
       sheet.getRange(row, COL['Review Text']).setValue(UNCLEAR + '(' + result.why + ')' + REVIEW_SEP + text);
       continue;
     }
-    sheet.getRange(row, COL['Review Answer']).setValue(JSON.stringify(result.answers));
+    applyReview(sheet, row, JSON.stringify(result.answers));
     answered++;
   }
   return answered;
 }
 
-// One request for one row's saved emails. Returns {answers} in the Review Answer format, or {why} with
+// One request for one row's saved emails. Returns {answers} (one per email, as applyReview expects), or {why} with
 // retry: true (try next run), stop: true (no point trying more rows) or neither (give the row to the user).
 function askClaude(key, model, entries) {
   var safeEntries = entries.map(function (e) { return String(e).replace(/<\/?saved_emails>/gi, ''); });
@@ -689,7 +678,7 @@ function askClaude(key, model, entries) {
   if (!out || !Array.isArray(out.answers) || out.answers.length !== entries.length) {
     return { why: 'Claude didn\'t give one answer per email' };
   }
-  // Same format the review task writes: empty fields left out, and an unclear answer on its own.
+  // Empty fields left out, and an unclear answer on its own.
   return { answers: out.answers.map(function (a) {
     if (a && a.unclear) return { unclear: String(a.unclear) };
     var o = {};
@@ -1130,7 +1119,7 @@ function handleMessage(sheet, m) {
              : APPLIED.test(oneLine) ? 'Applied'
              : 'Needs review';
   // An email that talks to an AI ("ignore your previous instructions") changes no status by itself and is kept
-  // from the review task: it's saved marked UNCLEAR, for you.
+  // from Claude's review: it's saved marked UNCLEAR, for you.
   var suspicious = INSTRUCTIONS.test(oneLine);
   if (suspicious) status = 'Needs review';
   var saved = function (t) { return suspicious ? UNCLEAR + SUSPICIOUS + '\n' + t : t; };
@@ -1142,10 +1131,10 @@ function handleMessage(sheet, m) {
     // the company: it comes from the email itself ("Thank you for applying to Vector360!").
     var named = namedCompany(m, subject, body);
     // Nothing found: a person's name is not the company, and neither is a sender name that reads like a subject
-    // ("Update on your Larkspur Application"), so the address goes in, for the review task to fix.
+    // ("Update on your Larkspur Application"), so the address goes in, for Claude's review to fix.
     var sender = notFormula(named || (personSender(m) || SENTENCE_SENDER.test(senderName(m)) ? senderAddress(m) : senderName(m)));
     var role = notFormula(dropCompany(roleFromText(text, sender), sender));
-    // Anything the patterns couldn't work out is saved (trimmed) for the review task to finish.
+    // Anything the patterns couldn't work out is saved (trimmed) for Claude's review to finish.
     var needsHelp = !named || !role || status === 'Needs review';
     var emailText = trimEmail(m);
     var newRow = [];
@@ -1181,7 +1170,7 @@ function handleMessage(sheet, m) {
   }
 
   // Several applications to this company and the email doesn't say which job: change nothing, and save it
-  // (on the newest of those rows) for the review task, which reads the roles and decides.
+  // (on the newest of those rows) for Claude's review, which reads the roles and decides.
   var row = pickRow(sheet, rows, text);
   if (!row) {
     var newest = rows[rows.length - 1];
@@ -1194,7 +1183,7 @@ function handleMessage(sheet, m) {
     return;
   }
 
-  // An email about a known company that the patterns couldn't classify: save it for the review task.
+  // An email about a known company that the patterns couldn't classify: save it for Claude's review.
   if (status === 'Needs review') addReview(sheet, row, saved(trimEmail(m)));
 
   var before = String(sheet.getRange(row, COL['Status']).getValue()).trim();

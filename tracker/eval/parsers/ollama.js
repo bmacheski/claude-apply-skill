@@ -1,5 +1,5 @@
 // A local model reads every email, whole: no regex, no trimming, no redaction (nothing leaves the machine).
-// Its answer goes through Code.gs's applyReviewAnswers(), the same checks a review answer gets in production
+// Its answer goes through Code.gs's applyReview(), the same checks a review answer gets in production
 // (allowed statuses, company and role must appear in the email, plain text only).
 //
 //   npm run eval -- --parser=eval/parsers/ollama.js
@@ -22,8 +22,7 @@ module.exports = {
     const col = (h) => gs.COL[h];
     sheet.getRange(2, col('Status')).setValue('Needs review');
     sheet.getRange(2, col('Review Text')).setValue(entry);
-    sheet.getRange(2, col('Review Answer')).setValue(await reviewAnswer(entry));
-    gs.applyReviewAnswers(sheet);
+    gs.applyReview(sheet, 2, await reviewAnswer(entry));
 
     const row = sheet.rows()[0] || {};
     return {
