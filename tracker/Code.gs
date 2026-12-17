@@ -1071,12 +1071,35 @@ function namedCompany(m, subject, body) {
 
 // The rows for the company the email is about ([] if none). The company the email names ("applying to Acme")
 // wins over a word that merely appears somewhere ("Software Engineer" vs a company called "Software");
-// then the sender and subject; then the body.
+// then the sender and subject; then the body; last, a shortened name (see shortNameRows).
 function findRows(sheet, m, subject, body) {
   var named = namedCompany(m, subject, body);
   var rows = named ? matchCompany(sheet, normalize(named)) : [];
   if (!rows.length) rows = matchCompany(sheet, normalize(m.getFrom() + ' ' + subject));
   if (!rows.length) rows = matchCompany(sheet, normalize(subject + '\n' + body));
+  if (!rows.length) rows = shortNameRows(sheet, normalize((named || '') + ' ' + m.getFrom() + ' ' + subject), subject + '\n' + body);
+  return rows;
+}
+
+// Emails often use a shorter name than the posting: "Harbor HR" writes about a row saved as "Harbor Builders".
+// When no full name matched, a row counts if the first word of its company name is in the sender or subject
+// AND its role is in the email. Both are needed: the first word alone is too weak ("Sterling" could be two
+// different companies), and the role check keeps an unrelated email from landing on the wrong row.
+// Without this, the email added a duplicate row with no link.
+var SHORT_NAME_SKIP = ['the', 'new', 'first', 'united', 'american', 'national', 'global', 'general', 'north', 'south',
+  'east', 'west', 'central', 'great', 'all', 'one', 'our', 'your', 'team', 'jobs', 'careers', 'talent', 'hiring'];
+function shortNameRows(sheet, haystack, text) {
+  if (!COL['Role']) return [];
+  var names = companyNameRows(sheet);
+  var hay = normalize(text);
+  var rows = [];
+  names.forEach(function (list, i) {
+    var first = (list[0] || '').split(' ')[0];
+    if (first.length < 3 || first === list[0] || SHORT_NAME_SKIP.indexOf(first) !== -1) return;
+    if (!containsWord(haystack, first)) return;
+    var role = normalize(String(sheet.getRange(i + 2, COL['Role']).getValue() || ''));
+    if (role.length >= 3 && containsWord(hay, role)) rows.push(i + 2);
+  });
   return rows;
 }
 

@@ -267,6 +267,11 @@ Actions could be read by code on any branch.
 - **The review queue lives in a column.** A tab of its own would make it easier to read. Every change already has
   a history: the Activity tab.
 - **Company names under 3 letters ("HP") are never matched,** on purpose, to avoid false matches.
+- **A shortened company name matches only with the role.** Emails often use a shorter name than the posting
+  ("Harbor HR" for a row saved as "Harbor Builders Inc."). When no full name matches, a row still counts if the
+  first word of its company is in the sender or subject *and* its role is in the email; generic first words
+  ("The", "National") never count. Before this, such an email added a duplicate row with no posting link. A short
+  name with no role in the email still adds a new row, for you to merge.
 - **Only labeling caches the Company column.** Labeling reads it once per run, since it only adds Gmail labels.
   Everything that updates a row reads the sheet fresh, because an edit of yours can re-sort it mid-run (`onEdit`)
   and there's no lock. A short race remains between a read and its write; `LockService` would close it.

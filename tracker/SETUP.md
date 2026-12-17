@@ -323,6 +323,8 @@ belong in it.
   statuses never go backward). Company names come from a hand-made pool and from [Faker](https://fakerjs.dev)
   ("Kerluke Inc", "Bauch, Lehner and Mueller", "Reilly - Kuvalis"). A failure prints the smallest failing example and a
   seed: rerun it with `FC_SEED=<seed> npm test`. `FC_RUNS=2000 npm test` tries more cases.
+- `test/shortname.test.js`: an email using a shorter company name ("Harbor HR" for "Harbor Builders Inc.") updates
+  the existing row when the role matches too, instead of adding a duplicate.
 - Known limit: company names under 3 letters ("HP") are never matched, on purpose.
 
 ## Accuracy (eval)
