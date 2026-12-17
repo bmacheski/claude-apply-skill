@@ -107,3 +107,49 @@ test('UltiPro: a page with the job data is live without asking the board', () =>
   assert.equal(r.state, 'live');
   assert.equal(r.fetched.length, 1);
 });
+
+// Dayforce: the job's data is far down a large page.
+const DAYFORCE = 'https://jobs.dayforcehcm.com/en-US/fenwick/CANDIDATEPORTAL/jobs/4321';
+test('Dayforce: the job data, even past the 300 KB read limit, means live', () => {
+  const body = '<html><body><div id="__next"></div>' + 'x'.repeat(350000) + '<script>{"state":{"data":{"jobPostingId":4321,"jobTitle":"Data Analyst"}}}</script></body></html>';
+  assert.equal(judgeAt(DAYFORCE, [[/./, { code: 200, body }]]).state, 'live');
+});
+test("Dayforce: 404 is removed; a page without the job's data is can't tell", () => {
+  assert.equal(judgeAt(DAYFORCE, [[/./, { code: 404, body: '' }]]).state, 'removed');
+  assert.equal(judgeAt(DAYFORCE, [[/./, { code: 200, body: '<script>{"jobPostingId":9999}</script>' }]]).state, 'unreadable');
+});
+
+// Paycom: the page title names a live job.
+const PAYCOM = 'https://www.paycomonline.net/v4/ats/web.php/portal/ABCDEF0123456789ABCDEF0123456789/jobs/5555';
+test('Paycom: a page titled with the job is live, "Loading..." is can\'t tell', () => {
+  assert.equal(judgeAt(PAYCOM, [[/./, { code: 200, body: '<title>Data Analyst - Remote</title><body>You need to enable JavaScript to run this app.</body>' }]]).state, 'live');
+  assert.equal(judgeAt(PAYCOM, [[/./, { code: 200, body: '<title>Loading...</title><body></body>' }]]).state, 'unreadable');
+});
+
+// Hirebridge: the apply link goes to sign-in, so the job-details page is read.
+const HIREBRIDGE = 'https://recruit.hirebridge.com/v3/applicationv2/QuickApply.aspx?cid=1234&jid=56789';
+const hbPage = (title) => `<html><body><span id="ctl00_pageContent_ctl00_jobtitle">${title}</span><p>Your First Name</p><p>Skills and qualifications</p></body></html>`;
+test('Hirebridge: the apply link is checked through the job-details page; a filled title is live', () => {
+  const r = judgeAt(HIREBRIDGE, [[/./, { code: 200, body: hbPage('Data Analyst') }]]);
+  assert.equal(r.state, 'live');
+  assert.deepEqual(r.fetched, ['https://recruit.hirebridge.com/v3/Jobs/JobDetails.aspx?cid=1234&jid=56789']);
+});
+test('Hirebridge: an empty job title is removed, even though the form text looks like a job', () => {
+  const r = judgeAt(HIREBRIDGE, [[/./, { code: 200, body: hbPage('') }]]);
+  assert.equal(r.state, 'removed');
+  assert.match(r.why, /Hirebridge shows no job/);
+});
+
+// A company careers page with a Paycor (Newton) job built in.
+const EMBED = 'https://www.quillmark.example/careers/jobs?gnk=job&gni=0123456789abcdef0123456789abcdef&lang=en';
+const CAREERS = { code: 200, body: '<html><script>loadJobs("https://recruitingbypaycor.com/career/CareerHome.action?clientId=fedcba9876543210fedcba9876543210")</script></html>' };
+const PAYCOR_JOB = /recruitingbypaycor\.com\/career\/JobIntroduction\.action\?clientId=fedcba9876543210fedcba9876543210&id=0123456789abcdef0123456789abcdef$/;
+test("Paycor embed: the job is checked on Paycor's own page", () => {
+  const r = judgeAt(EMBED, [[PAYCOR_JOB, { code: 200, body: '<h1>Data Analyst</h1><p>Responsibilities: build reports.</p>' }], [/quillmark/, CAREERS]]);
+  assert.equal(r.state, 'live');
+  assert.equal(r.fetched.length, 2);
+});
+test('Paycor embed: Paycor saying the job is no longer active is removed', () => {
+  const r = judgeAt(EMBED, [[PAYCOR_JOB, { code: 200, body: '<p>Sorry, this job is no longer active.</p>' }], [/quillmark/, CAREERS]]);
+  assert.equal(r.state, 'removed');
+});
