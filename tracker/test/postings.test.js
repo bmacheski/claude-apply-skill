@@ -164,3 +164,17 @@ test('a 403 from other job boards is still unknown (no search)', () => {
   assert.equal(gs.postingState(SR_LINK), 'unknown');
   assert.equal(urls.length, 1);
 });
+
+const SR_ONECLICK = 'https://jobs.smartrecruiters.com/oneclick-ui/company/Quillon/publication/0a1b2c3d-1111-2222-3333-444455556666?dcr_ci=Quillon';
+
+test('SmartRecruiters one-click link: asked through the API by its publication id', () => {
+  const { gs, urls } = withReply(200, { id: '700000000000123', uuid: '0a1b2c3d-1111-2222-3333-444455556666', active: true });
+  assert.equal(gs.postingState(SR_ONECLICK), 'live');
+  assert.deepEqual(urls, ['https://api.smartrecruiters.com/v1/companies/Quillon/postings/0a1b2c3d-1111-2222-3333-444455556666']);
+});
+
+test('SmartRecruiters one-click link: an expired job is removed, not unknown', () => {
+  const { gs } = withReply(200, { id: '700000000000123', active: false });
+  assert.equal(gs.postingState(SR_ONECLICK), 'removed');
+  assert.match(gs.removedWhy, /no longer active/);
+});

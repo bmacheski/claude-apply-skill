@@ -1720,7 +1720,11 @@ function postingState(url) {
     return apiState('https://api.lever.co/v0/postings/' + m[1] + '/' + m[2],
       function (json) { return json.id ? 'live' : 'unknown'; });
   }
-  if ((m = path.match(/^https:\/\/jobs\.smartrecruiters\.com\/([^\/]+)\/(\d+)/))) {
+  // Two link forms: "jobs.smartrecruiters.com/Company/7440001-title" and the one-click apply page,
+  // "jobs.smartrecruiters.com/oneclick-ui/company/Company/publication/<uuid>". The API takes either id, and
+  // the one-click page itself answers 403 to programs, so it must go through the API.
+  if ((m = path.match(/^https:\/\/jobs\.smartrecruiters\.com\/oneclick-ui\/company\/([^\/]+)\/publication\/([0-9a-f-]{36})/i)) ||
+      (m = path.match(/^https:\/\/jobs\.smartrecruiters\.com\/([^\/]+)\/(\d+)/))) {
     // An expired SmartRecruiters job still comes back 200 with its full ad, only with active: false.
     return apiState('https://api.smartrecruiters.com/v1/companies/' + m[1] + '/postings/' + m[2],
       function (json) {
@@ -1792,10 +1796,13 @@ function postingState(url) {
       return new RegExp('"jobId"\\s*:\\s*"' + jid + '"', 'i').test(text) ? 'live' : 'unknown';
     }
     // UltiPro builds the page in the browser from the job's data, which a live job's page carries. Without it
-    // the page can't say either way (it may only be telling an unknown browser it isn't supported).
+    // the page alone can't say either way (it may only be telling an unknown browser it isn't supported), so
+    // ask the job board for its open jobs, the same list its own search page loads.
     var uid = url.match(/recruiting\.ultipro\.com\/.*[?&]opportunityId=([0-9a-f-]{36})/i);
     if (uid) {
-      return new RegExp('CandidateOpportunityDetail\\(\\{"Id":"' + uid[1] + '"', 'i').test(text) ? 'live' : 'unreadable';
+      if (new RegExp('CandidateOpportunityDetail\\(\\{"Id":"' + uid[1] + '"', 'i').test(text)) return 'live';
+      var listed = ultiproListed(url, uid[1]);
+      return listed === true ? 'live' : listed === false ? removed('UltiPro no longer lists the job on its board') : 'unreadable';
     }
     // Visible text only: sites keep "job not found" messages in their scripts for when they're needed.
     var seen = visibleText(text);
@@ -1834,6 +1841,25 @@ function workdayListed(board, job) {
   });
   if (found) return true;
   return json.total > json.jobPostings.length ? null : false;  // more hits than shown: can't be sure
+}
+
+// Whether an UltiPro board ("https://recruiting.ultipro.com/<tenant>/JobBoard/<board id>/...") lists a job
+// among its open ones. true if listed, false if the list loaded whole and the job isn't in it, null if the
+// list can't tell (blocked, an error, or more jobs than one page holds).
+var ULTIPRO_PAGE = 500;
+function ultiproListed(url, opportunityId) {
+  var b = url.match(/^(https:\/\/recruiting\.ultipro\.com\/[^\/]+\/JobBoard\/[0-9a-f-]{36})\//i);
+  if (!b) return null;
+  var res = fetchPolitely(b[1] + '/JobBoardView/LoadSearchResults', 'application/json', { opportunitySearch: {
+    Top: ULTIPRO_PAGE, Skip: 0, QueryString: '', Filters: [],
+    OrderBy: [{ Value: 'postedDateDesc', PropertyName: 'PostedDate', Ascending: false }] } });
+  if (!res || res.getResponseCode() !== 200) return null;
+  var json;
+  try { json = JSON.parse(res.getContentText()); } catch (e) { return null; }
+  if (!Array.isArray(json.opportunities) || typeof json.totalCount !== 'number') return null;
+  var id = opportunityId.toLowerCase();
+  if (json.opportunities.some(function (o) { return String(o.Id || '').toLowerCase() === id; })) return true;
+  return json.totalCount > json.opportunities.length ? null : false;
 }
 
 // Fetches a job-board API. A 404 means removed, unless notFoundIsUnknown is set.
