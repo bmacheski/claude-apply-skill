@@ -1,5 +1,5 @@
 // postingState() on job sites whose pages are built by JavaScript, so their visible text can't say whether
-// the job is up: Workable and BambooHR are asked through their APIs, iCIMS through its iframe view, and
+// the job is up: Workable and BambooHR are asked through their APIs, Lever through its API and then its job page, iCIMS through its iframe view, and
 // UltiPro through the job data in its page. Company names are made up; UrlFetchApp is stubbed.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -152,4 +152,23 @@ test("Paycor embed: the job is checked on Paycor's own page", () => {
 test('Paycor embed: Paycor saying the job is no longer active is removed', () => {
   const r = judgeAt(EMBED, [[PAYCOR_JOB, { code: 200, body: '<p>Sorry, this job is no longer active.</p>' }], [/quillmark/, CAREERS]]);
   assert.equal(r.state, 'removed');
+});
+
+test('Lever: live from its API; an unlisted job (API 404) is checked on its job page', () => {
+  const id = '0d1c2b3a-4f5e-4a6b-8c7d-9e0f1a2b3c4d';
+  const link = 'https://jobs.lever.co/fenwick/' + id + '/apply';
+  const API = new RegExp('api\\.lever\\.co/v0/postings/fenwick/' + id + '$');
+  const PAGE = new RegExp('jobs\\.lever\\.co/fenwick/' + id + '$');
+  let r = judgeAt(link, [[API, { code: 200, body: JSON.stringify({ id, text: 'Data Analyst' }) }]]);
+  assert.equal(r.state, 'live');
+  assert.equal(r.fetched.length, 1);
+  // Unlisted: the API says 404, but the job page still shows the job.
+  r = judgeAt(link, [[API, { code: 404, body: '{"ok":false}' }], [PAGE, { code: 200,
+    body: '<h2>Data Analyst</h2><h3>Responsibilities</h3><p>Build reports.</p><a>Apply for this job</a>' }]]);
+  assert.equal(r.state, 'live');
+  assert.match(r.fetched[1], PAGE);  // the job page, not the /apply form
+  // Gone: both say 404.
+  r = judgeAt(link, [[API, { code: 404, body: '{"ok":false}' }], [PAGE, { code: 404, body: 'Not found' }]]);
+  assert.equal(r.state, 'removed');
+  assert.match(r.why, /page returned HTTP 404/);
 });

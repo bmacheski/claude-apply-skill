@@ -134,6 +134,8 @@ error, a bot check, a blocked request) leaves the row alone and tries again the 
 - Greenhouse, Lever, SmartRecruiters, Ashby, Workday, Workable and BambooHR links are checked through each site's
   public job API. SmartRecruiters' one-click apply links (`…/oneclick-ui/company/<name>/publication/<id>`) go through
   the same API by their publication ID.
+- Lever leaves an unlisted job (taken off the company's board but still taking applications at its link) out of its
+  API, so a 404 there is checked on the job page itself, which answers 404 only once the job is really gone.
 - Workday answers "permission denied" (403) for a taken-down job, not "not found", so a 403 only counts once a search of
   the company's own Workday board can't find the job's ID either.
 - A company careers page with Greenhouse built in (a link with `?gh_jid=`) shows the same page whether or not the job

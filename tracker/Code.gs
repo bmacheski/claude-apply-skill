@@ -1706,8 +1706,13 @@ function postingState(url) {
       function (json) { return json.id ? 'live' : 'unknown'; });
   }
   if ((m = path.match(/^https:\/\/jobs\.lever\.co\/([^\/]+)\/([0-9a-f-]{36})/))) {
-    return apiState('https://api.lever.co/v0/postings/' + m[1] + '/' + m[2],
-      function (json) { return json.id ? 'live' : 'unknown'; });
+    // An unlisted Lever job (taken off the company's board but still taking applications at its link) is
+    // missing from the API too, so when the API can't confirm the job, read the job page below: it answers
+    // 404 only once the job is really gone.
+    var lever = apiState('https://api.lever.co/v0/postings/' + m[1] + '/' + m[2],
+      function (json) { return json.id ? 'live' : 'unknown'; }, true);
+    if (lever !== 'unknown') return lever;
+    url = 'https://jobs.lever.co/' + m[1] + '/' + m[2];  // the job page, not its /apply form
   }
   // Two link forms: "jobs.smartrecruiters.com/Company/7440001-title" and the one-click apply page,
   // "jobs.smartrecruiters.com/oneclick-ui/company/Company/publication/<uuid>". The API takes either id, and
