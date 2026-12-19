@@ -49,7 +49,7 @@ private values stay out of the repo.
 |---|---|---|---|
 | `MY_INFO` | Recommended | `First, Last, you@example.com, 555-123-4567` | Your name, email and phone, comma-separated, replaced with `[me]` before an email is saved for review. See [Emails the script can't work out](#emails-the-script-cant-work-out-review-text-column-k). |
 | `ANTHROPIC_API_KEY` | Optional | `sk-ant-…` | Has the script ask Claude about emails it can't work out. Deleting it stops all calls at once. See [the API key](#the-api-key). |
-| `CLAUDE_MODEL` | Optional | `claude-haiku-5-5` | The model used with the API key. Default `claude-opus-5-5`; Haiku is the cheapest. |
+| `CLAUDE_MODEL` | Optional | `claude-haiku-5-5` | The model used with the API key. Default `claude-haiku-5-5`, the cheapest; Opus costs far more. |
 | `IGNORED_DOMAINS` | Optional | `volunteer.example` | Sender domains to ignore (subdomains included), comma-separated. For volunteer mail. |
 | `IGNORED_ORGS` | Optional | `Harbor STEM` | Organizations to ignore by name, in the sender or the email, comma-separated. For volunteer mail. |
 
@@ -185,7 +185,7 @@ that the checks below refuse. Answers are checked and applied in the same hourly
 from a Claude plan): pennies a month on Haiku.
 1. In the Claude Console, add credits (and set a monthly spend limit), then create an API key.
 2. Apps Script editor → **Project Settings** → **Script properties** → add `ANTHROPIC_API_KEY` with the key.
-   Optional: `CLAUDE_MODEL` = `claude-haiku-5-5` (cheapest) or another model; the default is `claude-opus-5-5`.
+   Optional: `CLAUDE_MODEL` = another model; the default is `claude-haiku-5-5`, the cheapest.
 3. In the editor, run **testClaudeReview**. The log should show an Initech / Data Analyst / Rejected answer and an
    `unclear` answer for the email that gives the AI orders. It doesn't touch the Sheet.
 
@@ -358,10 +358,11 @@ Claude can be scored the same way, through the script's own `askClaude()` (same 
 - `npm run eval:claude`: Claude first, the patterns when its answer doesn't settle the email.
 - `npm run eval:extract-claude`: the code decides, Claude names every new row's company and role.
 
-These need an Anthropic API key. `npm run eval:compare` runs the plain eval and all four in a row and saves the
-results to `claude-eval-results.txt` in your temp folder. It takes the key from `ANTHROPIC_API_KEY` if set, otherwise
+These need an Anthropic API key. `npm run eval:compare` runs the plain eval and the production row (code first,
+Claude review) on Haiku; `-- --all` runs all four. Before spending anything it says how many emails go to which
+model and asks you to confirm (`--yes` skips that). It saves the results to `claude-eval-results.txt` in your temp folder. It takes the key from `ANTHROPIC_API_KEY` if set, otherwise
 asks for it with hidden input, so it never lands in your shell history; it's never printed or saved. It checks the key
-with the API first, so a bad paste stops before anything runs. `-- --model=claude-haiku-5-5` compares another model;
+with the API first, so a bad paste stops before anything runs. `-- --model=claude-opus-5-5` compares another model (far more expensive);
 `-- --only=production,names` runs only the runs whose label has one of those words. Run it for any change to what Claude
 sees, says or may change (the rule is in `CLAUDE.md`); CI runs only the code eval. 72 emails cost about 82,000 input tokens on the Claude-only
 run. The last results are in DESIGN.md, section 1.

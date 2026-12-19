@@ -1,9 +1,13 @@
 // Compares the regex with Claude on the labeled emails: runs the plain eval and the three Claude modes, one after
 // another, and saves everything they print to claude-eval-results.txt in the system temp folder.
 //
-//   npm run eval:compare                              asks for the API key (hidden input)
-//   npm run eval:compare -- --model=claude-haiku-5-5   compares another model
+//   npm run eval:compare                              the production run only, on the default model (Haiku)
+//   npm run eval:compare -- --all                     all four Claude runs (about 4x the calls)
+//   npm run eval:compare -- --model=claude-opus-5-5   another model (Opus costs far more than Haiku)
 //   npm run eval:compare -- --only=production,names   only the runs whose label contains one of these words
+//   --yes                                             skip the cost question (needed without a terminal)
+//
+// It always says how many emails go to which model and asks before spending anything.
 //
 // The key is read from ANTHROPIC_API_KEY if it's set, otherwise typed at a hidden prompt, so it never lands in
 // shell history. It's passed only to the eval runs started here, never printed and never written to a file.
@@ -22,7 +26,22 @@ const RUNS = [
 ];
 const arg = (name) => (process.argv.find((a) => a.startsWith(`--${name}=`)) || '').slice(name.length + 3);
 const model = arg('model');
-const only = arg('only').toLowerCase().split(',').filter(Boolean);
+const flag = (name) => process.argv.includes(`--${name}`);
+// Without --all or --only, run just the plain eval and the production row: the one CLAUDE.md asks for.
+const only = flag('all') ? [] : (arg('only') || 'code only,production').toLowerCase().split(',').filter(Boolean);
+const DEFAULT_MODEL = (fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8').match(/var CLAUDE_MODEL = '([^']+)'/) || [])[1];
+const EMAILS = require('./emails.json').cases.length;
+
+// Asks a yes/no question on the terminal; anything but "yes" or "y" stops.
+function confirm(question) {
+  if (flag('yes')) return Promise.resolve(true);
+  if (!process.stdin.isTTY) {
+    console.error('No terminal to confirm the cost in: add --yes to run anyway.');
+    process.exit(2);
+  }
+  const rl = require('readline').createInterface({ input: process.stdin, output: process.stdout });
+  return new Promise((resolve) => rl.question(question, (a) => { rl.close(); resolve(/^y(es)?$/i.test(a.trim())); }));
+}
 
 // Reads one line without echoing it. Handles a pasted key, Backspace, and Ctrl-C.
 function askHidden(question) {
@@ -72,6 +91,13 @@ function run(label, args, env) {
 }
 
 (async () => {
+  const chosen = RUNS.filter(([label]) => !only.length || only.some((w) => label.toLowerCase().includes(w)));
+  const claudeRuns = chosen.filter(([label]) => label !== 'code only').length;
+  const useModel = model || DEFAULT_MODEL;
+  console.log(`This runs ${claudeRuns} Claude run(s) on ${useModel}, each sending up to ${EMAILS} emails to the API` +
+    ` (the production run sends only the emails the code flags).` +
+    (/opus|sonnet|fable/i.test(useModel) ? ` ${useModel} costs far more than Haiku.` : ''));
+  if (claudeRuns && !(await confirm('Spend API credits on this? (yes/no) '))) { console.log('Nothing was run.'); return; }
   const key = (process.env.ANTHROPIC_API_KEY || '').trim() || await askHidden('Paste your Anthropic API key and press Enter (input is hidden): ');
   if (!key) { console.error('No key entered.'); process.exit(1); }
   // Check the key once before the runs, so a bad paste fails here instead of as 72 refused calls per run.
@@ -88,8 +114,6 @@ function run(label, args, env) {
   if (model) env.CLAUDE_MODEL = model;
 
   fs.writeFileSync(OUT, `Claude eval run ${new Date().toLocaleString()}${model ? `, model ${model}` : ''}\n`);
-  for (const [label, args] of RUNS) {
-    if (!only.length || only.some((w) => label.toLowerCase().includes(w))) await run(label, args, env);
-  }
+  for (const [label, args] of chosen) await run(label, args, env);
   console.log(`\nDone. The key was not saved. Results: ${OUT}`);
 })();

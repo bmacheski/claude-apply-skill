@@ -42,7 +42,9 @@ for `gh` commands and `git push`) stop anything that matches a private term.
   safe, but in production flagged emails go to Claude. So a PR that changes the Claude prompt or schema
   (`CLAUDE_SYSTEM`, `CLAUDE_SCHEMA`, `askClaude`), the checks on its answers (`applyReview`, `applyAnswer`),
   the redaction or trimming of what's sent, which emails are saved for review, the default model, or adds eval cases,
-  also runs `npm run eval:compare` and puts the four result lines in the PR. The production row
-  (code first, Claude review) must not get more wrong than on `main`. It needs the user's API key: start it in a
+  also runs `npm run eval:compare` **once**, when the change is final (not after every edit), and puts its result
+  lines in the PR. By default it runs only the production row (code first, Claude review) on Haiku; that row must not
+  get more wrong than on `main`. It costs the user's API credits: run `--all` or another model (`--model=`) only when
+  the user asks for it, and never a second time on the same PR unless they ask. It needs the user's API key: start it in a
   terminal tab for them to paste the key into, never type a key yourself. Where that isn't possible (the cloud audit
   has no key), say so in the PR so the user runs it before merging. Never add an Anthropic key to GitHub Actions.
