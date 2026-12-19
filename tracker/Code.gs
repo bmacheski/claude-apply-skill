@@ -69,10 +69,10 @@ var INTERVIEW = /schedule (an? |a time|time)|availability (for|to)|phone screen|
 // Emails that are ignored entirely (no row, no review): reminders about an application you didn't finish
 // (you stop applications that turn out not to be a good fit), notices that you've started one ("Thanks for
 // starting your application"; the submitted application sends its own email), and account emails (sign-in links, email
-// verification, password setup and resets). A rejection or interview email always counts, whatever else it says; an
+// verification, verification codes, password setup and resets). A rejection or interview email always counts, whatever else it says; an
 // account email that also confirms the application ("thanks for applying… verify your email") counts too.
 var INCOMPLETE = /(application|it)\b[^.]{0,80}\b(is|remains) (still |currently )?((listed|marked|showing|shown) )?(as )?incomplete|incomplete application|(finish|complete|resume|continue) your (job )?application|(haven't|have not|did not|didn't) (yet )?(finish|complete|submit)(ed)? your application|(you('ve| have)|you) (just )?started (your|an|a) (job )?application|for starting (your|an|a|the) (job )?application/i;
-var ACCOUNT_ONLY = /sign-?in link|log ?in link|verify your (email|account)|activate your account|reset your password|confirm your email|(create|set ?up|set) (a |your )?(new )?password|password set-?up/i;
+var ACCOUNT_ONLY = /sign-?in link|log ?in link|verify your (email|account)|(verification|security|one-time|login|sign-?in|access) (pass)?code|passcode|activate your account|reset your password|confirm your email|(create|set ?up|set) (a |your )?(new )?password|password set-?up/i;
 function ignored(text) {
   if (rejected(text) || INTERVIEW.test(text)) return false;
   return INCOMPLETE.test(text) || (ACCOUNT_ONLY.test(text) && !APPLIED.test(text));

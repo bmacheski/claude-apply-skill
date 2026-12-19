@@ -313,6 +313,8 @@ test('reminders about an unfinished application and account emails are ignored: 
     ['Your application', 'Your application for the Systems Integrator position is currently marked as incomplete.'],
     ['Sign-in link for your application at Northwind Labs', 'Use the link below to sign in and view your application for Systems Integrator.'],
     ['Verify your email', 'Please verify your email to activate your account.'],
+    // A one-time code sent while signing in to an applicant portal: not about any application.
+    ["Here's your verification code from Harborline Payroll", 'Your verification code is 482913. It expires in 10 minutes. If you did not request it, ignore this email.'],
     // Paycom sends this as soon as you start an application, before you submit anything.
     ['Quillfield Password setup', 'Hi Sam Rivera! Thank you for expressing interest in the Data Analyst position at our company. Please click here to create a password for your account. You can use this to check the status of your application(s).'],
     // iCIMS (12/9): sent when you start an application, before you submit; it was saved for review before.
@@ -333,6 +335,7 @@ test('a rejection, an interview, or a confirmation that also mentions verifying 
   assert.equal(status('Your application is incomplete, and unfortunately the position has been filled.'), 'Rejected');
   assert.equal(status('We would like to schedule a phone screen. Please verify your email first.'), 'Interview?');
   assert.equal(status('Thank you for applying! Please verify your email to track your application.'), 'Applied');
+  assert.equal(status('Thank you for applying! Your verification code is 482913.'), 'Applied');
 });
 
 test('a department sender with no company anywhere: the address goes in, saved for review', () => {

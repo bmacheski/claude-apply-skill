@@ -114,7 +114,7 @@ Mail from a company not in the sheet gets a new row with whatever status the ema
 When that email is an update (a rejection, an interview) rather than a confirmation, the application came earlier: Date Applied is taken from the earliest "thanks for applying" email with the Jobs label that names the company, up to 120 days before the update, and Last Change says which date it used. With no such email, Date Applied is the update's own date, and Last Change says that too. Only the Jobs label is searched and only the date is kept, so label old application mail if you want it found (a Gmail search, select all, **Label as → Jobs**; labeling old mail never adds rows). Rows stay in Date Applied order, oldest first: a Date Applied you type or fix moves its row into place.
 Reminders about an application you didn't finish ("your application is incomplete"), notices that you've only
 started one ("Thanks for starting your application") and account emails (sign-in
-links, email verification, password setup and resets) are ignored: no row, no review. A rejection or interview email always
+links, email verification and verification codes, password setup and resets) are ignored: no row, no review. A rejection or interview email always
 counts, and so does a confirmation that also asks you to verify your email.
 Volunteer mail is always ignored, even a rejection. Two optional script properties, comma-separated, say what counts:
 `IGNORED_DOMAINS` (sender domains, subdomains included, e.g. a volunteer job site) and `IGNORED_ORGS` (organizations
@@ -222,7 +222,7 @@ said. To find what went wrong, look at the lines around when it happened.
 **Job emails that changed nothing** are logged too, by **email**, so a missed update leaves a trace:
 - `no change (email read as Applied, status stays Applied)`: the email matched a row but didn't move its status (a
   confirmation for a job already Applied, or an update older than the status).
-- `skipped (account or unfinished-application email)`: a sign-in, password or "finish your application" email.
+- `skipped (account or unfinished-application email)`: a sign-in, verification-code, password or "finish your application" email.
 
 Your own mail and volunteer mail aren't logged: skipping those is intended. Emails saved for review get their line once
 the review answer is applied. The evening audit checks these lines like the rest (rule `missed-update`).
