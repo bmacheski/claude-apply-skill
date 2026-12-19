@@ -5,8 +5,9 @@ Why it's built this way (code vs LLM, privacy, testing): see [DESIGN.md](DESIGN.
 The tracker is the **Applications** tab of a Google Sheet named **Job Applications** (its IDs are in `profile.md`,
 which is gitignored).
 
-- `/apply` adds a row through Claude's Google Sheets connector once it sees you've submitted (it watches the tab for
-  the confirmation page; you can also just tell it).
+- `/apply` adds a row through Claude's Google Sheets connector when you tell it you've submitted. It doesn't watch
+  the tab, since every check costs a full step; if you don't tell it, the email sync adds a row from the confirmation
+  email, without location and salary.
 - The Apps Script below updates statuses from job emails hourly on weekdays; after each email sync it checks a small batch of Posting Links (6 per run, at most 2 per job site, each link once a day) and marks taken-down jobs "Posting removed". If the Sheet has a **Posting Check** column (column L; type the header yourself on an existing Sheet), each check writes its time and result there: `live`, `removed`, `unknown` (the site blocked the check or gave no clear answer), or `can't tell` (the page loads but shows no job text, as with apply-only forms and pages built by JavaScript); the last two are retried the next day. Only what the page shows a reader counts: the reCAPTCHA on an apply form, a CDN's background bot-check script and "job not found" messages kept in a page's scripts are ignored. LinkedIn links read "not checked", since LinkedIn is never fetched. The column only shows results; clearing or editing it doesn't change which links are checked. There is no web app and no public URL.
 
 ## From a blank slate
@@ -377,8 +378,8 @@ The skill's folder (`~/.claude/skills/apply`) is a git repository. Before each c
   sheet and script IDs and anything you add by hand;
 - the private files themselves (`profile.md`, `private-terms.txt`, `tracker/.clasp.json`).
 
-Both lists are gitignored. `/apply` refreshes the tracker part of `private-terms.txt` each time it adds a row
-(`hooks/refresh-terms.js`), so companies the script added from emails are included from then on. Only added lines are
+Both lists are gitignored. The tracker part of `private-terms.txt` is refreshed before each commit
+(`hooks/refresh-terms.js`, see `CLAUDE.md`), so companies the script added from emails are included. Only added lines are
 checked, case is ignored, and only whole words match.
 
 - On a new computer, turn the check on once: `git config core.hooksPath hooks`.

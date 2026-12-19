@@ -7,8 +7,9 @@ Sheet of every application up to date from your email.
 
 - **`/apply`** opens a job application in Chrome (through Claude in Chrome), finds and reads the job posting, and fills
   in every page from your profile: contact details, work history, resume upload, standard answers. It stops before
-  submitting. Once you've submitted, it adds a row to the tracker Sheet with the company, role, posting link, location
-  and salary.
+  submitting. When you tell it you've submitted, it adds a row to the tracker Sheet with the company, role, posting
+  link, location and salary (if you don't, the email sync adds a basic row from the confirmation email). It runs on
+  Sonnet and handles one application per session, to keep usage low.
 - **The tracker** is a Google Sheet with an Apps Script (`tracker/Code.gs`). Hourly on weekdays it:
   - labels new inbox mail that names a company already in the sheet, reads job emails with the Jobs label, and moves
     each application's status forward (Applied → Interviewing → Rejected), adding a row for an application it hasn't

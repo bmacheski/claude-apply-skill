@@ -14,10 +14,10 @@ not in code, tests, commit messages, PR titles or descriptions, comments, issues
 Tests, eval cases and examples use made-up companies and people (Harborline, Fenwick Analytics, Quillmark...).
 
 ## Before committing
-1. Refresh the term list so it knows every company in the tracker, including rows the script added from emails
-   since the last `/apply`: read `Applications!B2:E` with the Google Sheets connector and pipe the company, posting
-   link and role of each row to `node hooks/refresh-terms.js` (as in `SKILL.md`, "Keep the private-terms list
-   current"). Never print the list. If the connector isn't available, tell the user before committing.
+1. Refresh the term list so it knows every company in the tracker, including rows `/apply` and the script added
+   since the last commit: read `Applications!B2:E` with the Google Sheets connector and pipe
+   `[[company, posting link, role], ...]` for every row to `node hooks/refresh-terms.js` (it rewrites the whole
+   tracker block, so give it all rows; it prints only a count). Never print the list. If the connector isn't available, tell the user before committing.
 2. Make sure the checks are on: `git config core.hooksPath` must print `hooks`. If it doesn't, run
    `git config core.hooksPath hooks`.
 
