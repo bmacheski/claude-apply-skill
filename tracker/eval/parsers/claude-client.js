@@ -1,12 +1,12 @@
-// Asks Claude about one saved email through Code.gs's own askClaude(): the same system prompt, schema, model
+// Asks Claude about one saved email through the tracker script's own askClaude(): the same system prompt, schema, model
 // settings and answer format the script uses in production. Only the HTTP call is swapped: UrlFetchApp.fetch is
 // synchronous in Apps Script, so here it runs in a child process. The answer then goes through applyReview(),
 // so the eval scores Claude exactly as the script would use it.
 //
 //   ANTHROPIC_API_KEY  required; `npm run eval:compare` asks for it. Never printed or saved.
-//   CLAUDE_MODEL       default: the script's own default (CLAUDE_MODEL in Code.gs)
+//   CLAUDE_MODEL       default: the script's own default (CLAUDE_MODEL in Claude.gs)
 //
-// Not a dependency of Code.gs or the tests: only the eval parsers in this folder use it.
+// Not a dependency of the tracker script or the tests: only the eval parsers in this folder use it.
 const { execFileSync } = require('child_process');
 const { loadScript } = require('../../test/harness');
 

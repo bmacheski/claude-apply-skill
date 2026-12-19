@@ -21,7 +21,7 @@ if you ask it to set things up from this file.
 3. **You:** copy `profile.example.md` to `profile.md` and fill it in (Claude can help from your resume).
 4. **You:** create an empty Google Sheet named **Job Applications** and put its ID in `profile.md`.
 5. **You, then Claude:** install the script ([section 1](#1-install-the-script)). You open the Sheet's Apps Script
-   editor and approve permissions when **setup** runs; Claude can push `Code.gs` with clasp once you've signed in to
+   editor and approve permissions when **setup** runs; Claude can push the `.gs` files with clasp once you've signed in to
    clasp. `setup` adds the Applications tab with its headers, the Jobs label and the hourly trigger. The Activity tab
    appears with the first status change; the audit adds its Check column.
 6. **You:** add the script properties: at least `MY_INFO`, and `ANTHROPIC_API_KEY` so the script can ask Claude
@@ -36,13 +36,16 @@ if you ask it to set things up from this file.
 
 ## 1. Install the script
 1. Open the Sheet → **Extensions → Apps Script**.
-2. Replace everything in `Code` with all of `Code.gs`. Save.
+2. Easiest: install with clasp (see *Updating the script* below). By hand: delete the `Code` file, then add each
+   `.gs` file from this folder in the order listed in `.clasp.example.json` (`filePushOrder`) and paste in its
+   contents. Turn on **Project Settings → Show "appsscript.json" manifest file** and replace it with this folder's
+   `appsscript.json`. Save.
 3. Pick **setup** in the function dropdown → **Run** (approve permissions if asked).
 4. If an old web-app deployment exists: **Deploy → Manage deployments → Archive** it.
 5. Optional: add the script properties below (**Project Settings → Script properties → Add script property**).
 
 ### Script properties
-None are required: the script runs without any of them. They live in the script's settings, not `Code.gs`, so
+None are required: the script runs without any of them. They live in the script's settings, not the `.gs` files, so
 private values stay out of the repo.
 
 | Property | Set it? | Example | What it does |
@@ -60,15 +63,20 @@ The script also keeps two of its own. Don't edit them by hand:
 
 ### Updating the script (clasp)
 After the first install, changes go up with [clasp](https://github.com/google/clasp), Google's command line for Apps
-Script, instead of pasting. `.clasp.json` points at the project; `.claspignore` limits uploads to `Code.gs` and
+Script, instead of pasting. `.clasp.json` points at the project; `.claspignore` limits uploads to the `.gs` files and
 `appsscript.json` (the project's settings), so tests, eval files and `node_modules` never leave this folder.
+`filePushOrder` in `.clasp.json` (copy it from `.clasp.example.json`) sets the order Apps Script loads the files in. A
+file can use another file's top-level values only if it loads after it; `npm test` loads them the same way, so a wrong
+order fails the tests.
 
 1. `npm test` passes.
 2. Check nobody changed the script in the editor since the last push: copy `.clasp.json` to an empty folder, run
-   `clasp pull` there and compare its `Code.gs` with this one.
+   `clasp pull` there and compare its `.gs` files with these.
 3. From this folder: `clasp push --force`. Without `--force`, clasp silently skips the push whenever
    `appsscript.json` changed, because it waits for a yes that never comes.
 4. Pull again to confirm the live code matches.
+5. If the push changed `oauthScopes` in `appsscript.json`, open the editor, run **setup** once and approve the new
+   permission list. Until then the hourly trigger fails with an authorization error.
 
 `clasp status` lists what a push would send. One-time setup: `npm install -g @google/clasp`, `clasp login` (allow only
 **Create and update Google Apps Script projects**), and turn on **Google Apps Script API** at
@@ -81,7 +89,7 @@ to mail.
 
 **The Jobs filter.** New mail (inbox, archived or deleted; never Spam) that comes from a hiring system or uses a job
 phrase ("thank you for applying", "your application", "interview", ...) gets the label, whichever company it's from.
-Both lists are at the top of the job-sites section of `Code.gs`: `JOB_SITE_LIST` (each site's name and mail domains)
+Both lists are at the top of the job-sites section of `Labeling.gs`: `JOB_SITE_LIST` (each site's name and mail domains)
 and `JOB_PHRASES`. To add a hiring system or a phrase, add a line there and push; the same list also keeps the site's
 name from being taken for the company. Sites marked `payroll` (ADP, Paylocity, Rippling, ...) also send pay and
 benefits mail, so their mail is labeled only when it talks about an application. Job boards (LinkedIn, Indeed, ...)
@@ -120,7 +128,7 @@ counts, and so does a confirmation that also asks you to verify your email.
 Volunteer mail is always ignored, even a rejection. Two optional script properties, comma-separated, say what counts:
 `IGNORED_DOMAINS` (sender domains, subdomains included, e.g. a volunteer job site) and `IGNORED_ORGS` (organizations
 you volunteer for, matched by name in the sender or the email, spaced or not: `HarborSTEM` also matches "Harbor STEM").
-They live in the script properties, not `Code.gs`, so the organizations stay out of the repo.
+They live in the script properties, not the `.gs` files, so the organizations stay out of the repo.
 Mail you sent yourself (a reply in a thread labeled Jobs) is ignored too: the script skips any message from an email address in `MY_INFO`, so put your email there.
 Deleted mail is still picked up for 30 days, until Gmail empties the Trash. Mail in Spam is ignored. When a job is marked Rejected and its Posting Link is empty, the link is set to NA.
 
@@ -245,7 +253,7 @@ what you changed it to`, with the source in Why and the email in the Email colum
 An older install has a **Corrections** tab: nothing writes to it any more, and you can delete it.
 
 **Use the log:** every few weeks, turn new corrections (By "you", with an email) into made-up cases in `eval/emails.json` and
-`test/examples.test.js`, then fix `Code.gs` for them.
+`test/examples.test.js`, then fix the `.gs` files for them.
 
 ## Checking the log for mistakes (audit)
 The script changes statuses on its own, so it can get one wrong. `audit/run.js` reads the Activity tab and points out
@@ -277,7 +285,7 @@ the lines no rule settled to ask whether the change follows from the email (its 
 empty), and puts back a status the email clearly contradicts: up to 10 a run, only when the row still has the status
 that email set, only Status, Last Change and an empty Posting Link (NA on a rejection), with a `Claude` line on the
 Activity tab and ` – corrected by audit` on the flagged line. Anything unclear stays flagged for you. For a bug in
-`Code.gs` it can reproduce in a test, it pushes the test and the fix to an `audit-fix-*` branch. It never merges or
+the `.gs` files it can reproduce in a test, it pushes the test and the fix to an `audit-fix-*` branch. It never merges or
 deploys; you review the PR as usual. The checks stay out of the Apps Script on purpose, to keep it small.
 
 How it's set up: the cloud task gets only the
@@ -291,7 +299,7 @@ General → Allow GitHub Actions to create and approve pull requests** for it to
 comes from strangers' emails, so the task treats it as data and marks any line that reads like instructions.
 
 ## Tests
-`Code.gs` runs in Node with stand-ins for Gmail and the Sheet, so the email parsing can be tested without Google.
+The `.gs` files run in Node with stand-ins for Gmail and the Sheet, so the email parsing can be tested without Google.
 From this folder: `npm install` once, then `npm test`.
 
 Everything the tests need is in this folder: no private files, nothing to regenerate. No real companies or names
@@ -299,7 +307,7 @@ belong in it.
 
 - `test/examples.test.js`: real situations from the tracker, written with made-up names. **When a real email is parsed
   wrong**, add a made-up version of it here (fake company, people, job title and job IDs, and reword anything distinctive enough to search for; keep only the wording the parser depends on) with what the row should say, fix
-  `Code.gs` until `npm test` passes, then deploy `Code.gs`.
+  the `.gs` files until `npm test` passes, then deploy the `.gs` files.
 - `test/multirole.test.js`: several applications to one company; the email's role decides which row changes.
 - `test/applieddate.test.js`: a new row for a rejection or interview takes Date Applied from the application email
   with the Jobs label, and a Date Applied you edit re-sorts the sheet.

@@ -1,11 +1,11 @@
 // Asks a local model (Ollama) to read one saved email and returns a review answer string, the same JSON
-// Claude returns: [{"company":..,"role":..,"status":..}] or [{"unclear":..}]. Code.gs's own
+// Claude returns: [{"company":..,"role":..,"status":..}] or [{"unclear":..}]. the tracker script's own
 // applyReview() then checks it, so the eval scores the model exactly as production would.
 //
 //   OLLAMA_URL    default http://127.0.0.1:11434
 //   OLLAMA_MODEL  default qwen2.5:7b
 //
-// Not a dependency of Code.gs or the tests: only the eval parsers in this folder use it.
+// Not a dependency of the tracker script or the tests: only the eval parsers in this folder use it.
 const URL_BASE = (process.env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/+$/, '');
 const MODEL = process.env.OLLAMA_MODEL || 'qwen2.5:7b';
 
@@ -83,7 +83,7 @@ async function chat(emailText) {
 }
 
 // The review answer string for one email. A reply that isn't the expected JSON is passed through as is, so
-// Code.gs refuses it the way it would refuse a broken answer in production.
+// the tracker script refuses it the way it would refuse a broken answer in production.
 async function reviewAnswer(emailText) {
   const t0 = Date.now();
   const raw = await chat(emailText);

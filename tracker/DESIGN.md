@@ -10,7 +10,7 @@ genuinely ambiguous, and as little email text sent out as possible.
 
 ## 1. Parse with code first; use an LLM only for what the code can't handle
 
-**Decision.** `Code.gs` reads job emails with patterns (company, role, status). Anything it can't work out is saved
+**Decision.** The script reads job emails with patterns (company, role, status). Anything it can't work out is saved
 to Review Text, and a scheduled Claude task finishes those rows.
 
 **Why.**
@@ -149,7 +149,7 @@ being influenced by what it reads, so the design assumes it sometimes will be, a
 
 **Decision: the LLM proposes, the code applies.**
 - Claude never edits rows. It returns one small JSON answer per email, and `applyReview` decides what to apply.
-- `Code.gs` checks every answer before anything changes:
+- The script checks every answer before anything changes:
   - **Allowed values only:** status must be Applied, Interview? or Rejected; company and role must be short plain
     text, with no placeholders, addresses or formulas (a value starting with `=` could run as a formula).
   - **Grounded:** the company and role must actually appear in that email. A model talked into naming

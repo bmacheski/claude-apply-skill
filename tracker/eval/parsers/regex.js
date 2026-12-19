@@ -1,11 +1,11 @@
-// The parser being measured: Code.gs's own handleMessage(), run against an empty sheet.
+// The parser being measured: the tracker script's own handleMessage(), run against an empty sheet.
 // A parser takes one email and returns what it would record:
 //   { company, role, status, flagged }   flagged = it saved the email for review (the LLM task or you)
 // Any other parser (an LLM, say) can be compared on the same emails by exporting the same shape.
 const { sync } = require('../../test/harness');
 
 module.exports = {
-  name: 'regex (Code.gs)',
+  name: 'regex (tracker script)',
   async parse(email) {
     const { sheet } = sync([], [email]);
     const row = sheet.rows()[0] || {};

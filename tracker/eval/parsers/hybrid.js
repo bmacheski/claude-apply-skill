@@ -1,4 +1,4 @@
-// The production pipeline with a local model in place of Claude's review: Code.gs's regex handles the
+// The production pipeline with a local model in place of Claude's review: the tracker script's regex handles the
 // email first; anything it saves for review goes to Ollama, and the answer goes through applyReview().
 //
 //   npm run eval -- --parser=eval/parsers/hybrid.js

@@ -1,5 +1,5 @@
 // A local model reads every email, whole: no regex, no trimming, no redaction (nothing leaves the machine).
-// Its answer goes through Code.gs's applyReview(), the same checks a review answer gets in production
+// Its answer goes through the tracker script's applyReview(), the same checks a review answer gets in production
 // (allowed statuses, company and role must appear in the email, plain text only).
 //
 //   npm run eval -- --parser=eval/parsers/ollama.js
