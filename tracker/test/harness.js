@@ -178,8 +178,10 @@ class FakeRange {
 }
 
 // A Gmail message. `from` is the raw From header, e.g. 'Acme Hiring <jobs@acme.com>' or a bare address.
-function message({ from, subject, body, date = new Date(2026, 11, 4, 9, 30) }) {
+let messageCount = 0;
+function message({ from, subject, body, date = new Date(2026, 11, 4, 9, 30), id = 'msg' + ++messageCount }) {
   return {
+    getId: () => id,
     getFrom: () => from,
     getSubject: () => subject,
     getPlainBody: () => body,

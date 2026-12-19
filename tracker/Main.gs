@@ -183,7 +183,45 @@ function searchAll(query) {
   return all;
 }
 
+// Apps Script ends a run at 6 minutes, mid-email if need be. The sync stops starting new work at 4.5 minutes,
+// so a slow run (a backlog after a weekend, a slow Claude reply) ends cleanly and the next one picks up where it left.
+var TIME_BUDGET_MS = 4.5 * 60 * 1000;
+var RUN_START = 0;
+// Only the sync sets RUN_START; anything run on its own (reviewWithClaude from the editor) is never out of time.
+function outOfTime() { return RUN_START > 0 && Date.now() - RUN_START > TIME_BUDGET_MS; }
+
+// Handles messages (oldest first) until done or out of time, then records how far it got. Returns true when every
+// message was handled. Stopping early saves LAST_SYNC as one second before the last email handled (Gmail's after: may
+// leave out that second itself), plus the IDs of the emails handled from then on (SYNC_DONE), so the next run starts there and skips those: no email is
+// handled twice (no duplicate Activity lines) and none is skipped.
+function handleNewMail(sheet, messages, started) {
+  var props = PropertiesService.getScriptProperties();
+  var done = {};
+  try { done = JSON.parse(props.getProperty('SYNC_DONE') || '{}'); } catch (e) { done = {}; }
+  var cutoff = null;
+  for (var i = 0; i < messages.length; i++) {
+    var m = messages[i], id = m.getId(), sec = Math.floor(m.getDate().getTime() / 1000);
+    if (done[id]) { cutoff = sec; continue; }
+    if (outOfTime()) break;
+    try { handleMessage(sheet, m); } finally { ACTIVITY_EMAIL = ''; }
+    done[id] = sec;
+    cutoff = sec;
+  }
+  if (i === messages.length) {
+    props.setProperty('LAST_SYNC', String(started));
+    props.deleteProperty('SYNC_DONE');
+    return true;
+  }
+  var keep = {};
+  Object.keys(done).forEach(function (k) { if (cutoff !== null && done[k] >= cutoff - 1) keep[k] = done[k]; });
+  if (cutoff !== null) props.setProperty('LAST_SYNC', String(cutoff - 1));
+  props.setProperty('SYNC_DONE', JSON.stringify(keep));
+  Logger.log('syncEmails: out of time after ' + i + ' of ' + messages.length + ' emails; the next run continues');
+  return false;
+}
+
 function syncLocked() {
+  RUN_START = Date.now();
   var props = PropertiesService.getScriptProperties();
   var since = Number(props.getProperty('LAST_SYNC')) || Math.floor(Date.now() / 1000) - 30 * 86400;
   var started = Math.floor(Date.now() / 1000);
@@ -211,14 +249,14 @@ function syncLocked() {
     });
   });
   messages.sort(function (a, b) { return a.getDate() - b.getDate(); });
-  messages.forEach(function (m) {
-    try { handleMessage(sheet, m); } finally { ACTIVITY_EMAIL = ''; }
-  });
+  // LAST_SYNC is saved before the Claude review, so a run that times out there doesn't read the same mail again.
+  if (!handleNewMail(sheet, messages, started)) return;
   // With an API key set, emails saved for review are answered by Claude now (no tools; see reviewWithClaude), and
   // each answer goes through applyReview's checks straight away.
-  try { reviewWithClaude(sheet); } catch (e) { Logger.log('reviewWithClaude failed: ' + e); }
-
-  props.setProperty('LAST_SYNC', String(started));
+  if (!outOfTime()) {
+    try { reviewWithClaude(sheet); } catch (e) { Logger.log('reviewWithClaude failed: ' + e); }
+  }
+  if (outOfTime()) return;
 
   // After statuses are up to date from email, check a few posting links.
   // A failure here never affects the email sync.

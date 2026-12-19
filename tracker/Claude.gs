@@ -80,7 +80,7 @@ function reviewWithClaude(sheet) {
   if (!key || !COL['Review Text']) return 0;
   var model = props.getProperty('CLAUDE_MODEL') || CLAUDE_MODEL;
   var answered = 0, asked = 0;
-  for (var row = sheet.getLastRow(); row >= 2 && asked < MAX_ANSWER_ROWS; row--) {
+  for (var row = sheet.getLastRow(); row >= 2 && asked < MAX_ANSWER_ROWS && !outOfTime(); row--) {
     var text = String(sheet.getRange(row, COL['Review Text']).getValue() || '');
     if (!text || text.indexOf(UNCLEAR) === 0) continue;
     asked++;
