@@ -116,7 +116,9 @@ The design assumes that sometimes works, and limits what it can do:
 - **Everything is recorded and reversible:** an Activity tab with every status change (when, what did it, why), Last Change and a note on each status, plus Sheets version history.
 - **The audit changes little of your data.** Besides the Activity tab's Check column, it can only put back a status
   the email clearly contradicts: one row's Status, Last Change and an empty Posting Link, only while the row still has
-  the status that email set, up to 10 a run, each logged on the Activity tab. It reads the email text the sync saves
+  the status that email set, up to 10 a run, each logged on the Activity tab. It can also remove a row the sync added
+  for an email that plainly isn't about an application (a verification code, an unfinished profile), only while that
+  row is untouched Needs review, up to 5 a run, logged with the row's values so you can put it back. It reads the email text the sync saves
   there (redacted; never saved for an email that talks to an AI), and reaches GitHub only through branches and
   commits that pass the privacy checks. It never merges or deploys.
 - **Tested:** hijacked answers, hostile API replies and formula injection have their own tests.

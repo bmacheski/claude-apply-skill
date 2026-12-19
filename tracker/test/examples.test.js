@@ -320,6 +320,8 @@ test('reminders about an unfinished application and account emails are ignored: 
     // iCIMS (12/9): sent when you start an application, before you submit; it was saved for review before.
     ["You've started your job application!", 'Dear Sam,\nThanks for starting your application for job:\nProduct Engineer, Strategic Operations\nIf you lose track of the job application process please follow this link to return to the job application:\nhttps://careers-example.icims.com/jobs/1234/login'],
     ['Your application', "You've started an application for the Systems Integrator role. Come back any time to finish it."],
+    // An applicant portal asking you to finish a profile you started: nothing was submitted yet.
+    ['Additional Information Needed for the Position of QX-1024 - Systems Integrator', 'Our records show that your profile is incomplete. To be considered for the Systems Integrator position, click here to log in to our career center and complete the submittal process.'],
   ];
   for (const [subject, body] of ignored) {
     const { sheet } = sync([['11/1/2026', 'Ferrowind Group', 'Systems Integrator', 'Applied', 'https://x']], [{ from: 'ClearCo <no-reply@clearcompany.com>', subject, body }]);
