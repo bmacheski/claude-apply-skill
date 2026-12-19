@@ -76,8 +76,8 @@ already checks (section 5). That is a guarantee from the design, not from a prom
 API path was in use, the scheduled task (kept as a fallback) and its Review Answer column were removed (12/17/2026):
 the answer is applied directly, so there's one path to maintain and no model with tools reading strangers' emails.
 
-**Cost.** Small at this volume: a fraction of a cent per email on Claude Haiku (`CLAUDE_MODEL`), a cent or two on the
-default Opus. A Console spend limit caps it.
+**Cost.** Small at this volume: a fraction of a cent per email on Claude Haiku, the default (`CLAUDE_MODEL`), a cent or two
+on Opus. A Console spend limit caps it.
 
 **Tradeoffs.**
 - Needs prepaid API credits, separate from a Claude plan, and an API key stored in Script properties.
@@ -192,7 +192,7 @@ checked change to its own row. Structured outputs hold the reply to the answer s
 `<saved_emails>` block the system prompt calls data. A refusal or unreadable reply marks the row UNCLEAR rather than
 retrying; a rate limit or server error waits for the next run; a refused key stops the run. At most 20 rows a run.
 **Proven by tests:** `test/claude.test.js` (fake API: what is sent, hostile replies refused, errors handled).
-Cost: API credits, a fraction of a cent per email on Haiku (`CLAUDE_MODEL`), a cent or two on the default Opus.
+Cost: API credits, a fraction of a cent per email on Haiku (the default `CLAUDE_MODEL`), a cent or two on Opus.
 
 **Proven by tests.** `test/answers.test.js` plays a model that's been hijacked: it sends disallowed statuses, made-up
 companies, formulas, extra fields and malformed JSON, and checks each one is refused. A property test sends thousands
@@ -233,7 +233,8 @@ its main number: wrong *and not flagged* should be 0.
 **But flagged isn't the end.** In production a flagged email goes to Claude, and its answer can still be refused or
 wrong: the first Claude eval found a correct review answer refused by the forward-only rule (section 1). So the code
 eval gates every push in CI, and the Claude eval (`npm run eval:compare`) runs on any PR that changes what Claude
-sees, says or is allowed to change (rule in `CLAUDE.md`). It isn't in CI: it costs money, its answers can vary a
+sees, says or is allowed to change (rule in `CLAUDE.md`). It isn't in CI: it costs money (on 12/16/2026 a few full runs on Opus, 4 Claude runs of up to 72 emails each, cost
+about $1.50, so it now runs only the production row on Haiku by default and asks before spending), its answers can vary a
 little between runs, and the repo is public with an audit task that pushes branches automatically, so a key in
 Actions could be read by code on any branch.
 

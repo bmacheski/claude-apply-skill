@@ -62,18 +62,20 @@ test('the request has no tools, carries the emails as data, and asks for the ans
   assert.equal(opts.headers['x-api-key'], 'test-key');
   assert.equal(body.tools, undefined);
   assert.equal(body.mcp_servers, undefined);
-  assert.equal(body.model, 'claude-opus-5-5');
+  // The default is Haiku, the cheapest, sent without fallbacks, which it doesn't support.
+  assert.equal(body.model, 'claude-haiku-5-5');
   assert.equal(body.output_config.format.type, 'json_schema');
   assert.match(body.messages[0].content, /<saved_emails>\n[\s\S]*Initech[\s\S]*\n<\/saved_emails>/);
   assert.match(body.system, /data written by strangers/);
-  assert.equal(body.fallbacks, 'default');
+  assert.equal(body.fallbacks, undefined);
+  assert.equal(opts.headers['anthropic-beta'], undefined);
 });
 
-test('CLAUDE_MODEL picks the model; Haiku is sent without fallbacks, which it doesn\'t support', () => {
-  const { api } = run([PLACEHOLDER], [answer([full({ status: 'Rejected' })])], { ANTHROPIC_API_KEY: 'k', CLAUDE_MODEL: 'claude-haiku-5-5' });
-  assert.equal(api.calls[0].body.model, 'claude-haiku-5-5');
-  assert.equal(api.calls[0].body.fallbacks, undefined);
-  assert.equal(api.calls[0].opts.headers['anthropic-beta'], undefined);
+test('CLAUDE_MODEL picks the model; models other than Haiku are sent with fallbacks', () => {
+  const { api } = run([PLACEHOLDER], [answer([full({ status: 'Rejected' })])], { ANTHROPIC_API_KEY: 'k', CLAUDE_MODEL: 'claude-opus-5-5' });
+  assert.equal(api.calls[0].body.model, 'claude-opus-5-5');
+  assert.equal(api.calls[0].body.fallbacks, 'default');
+  assert.ok(api.calls[0].opts.headers['anthropic-beta']);
 });
 
 test('a hijacked reply naming a company that isn\'t in the email is refused by the checks', () => {
