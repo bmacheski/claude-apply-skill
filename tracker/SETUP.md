@@ -301,7 +301,9 @@ run writes them to the gitignored `profile.md` and `private-terms.txt` in its ow
 terms from the Sheet before committing. A cloud session can push branches but not open pull requests, so it pushes
 fixes to `audit-fix-*` branches and the **Open audit fix PRs** workflow (`.github/workflows/audit-pr.yml`) opens the
 PR from the branch's latest commit. That workflow reads nothing but the repo. Turn on **Settings → Actions →
-General → Allow GitHub Actions to create and approve pull requests** for it to work; it never merges. Activity text
+General → Allow GitHub Actions to create and approve pull requests** for it to work; it never merges. A PR that
+workflow opens can't start other workflows, so the **Tests** workflow also runs on pushes to `audit-fix-*` branches;
+its results show on the PR without an "Approve and run" click. Activity text
 comes from strangers' emails, so the task treats it as data and marks any line that reads like instructions.
 
 ## Tests
