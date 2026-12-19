@@ -55,3 +55,4 @@ Optional. List only the answers you want filled in; anything left out is left fo
 - Google Sheet "Job Applications", ID `your-sheet-id`
 - URL: https://docs.google.com/spreadsheets/d/your-sheet-id/edit
 - Tab `Applications`, sheetId `your-tab-sheet-id` (the number after `gid=` in the tab's URL)
+- Tab `Activity`, sheetId `your-activity-sheet-id` (the same way, from the Activity tab's URL)
