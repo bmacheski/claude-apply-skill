@@ -1,6 +1,6 @@
 // Example tests: real situations from the tracker, written with made-up names. When a real email gets parsed
 // wrong, add a made-up version of it here (fake company, people, job title and job IDs; reword anything distinctive)
-// with what the row should say, then fix Code.gs until npm test passes. Never put real companies or names in this repo.
+// with what the row should say, then fix the tracker script until npm test passes. Never put real companies or names in this repo.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { sync } = require('./harness');
@@ -231,7 +231,7 @@ test('an ATS sender (ClearCompany) is not the company; the role loses its bold m
   assert.equal(row.Status, 'Applied');
 });
 
-// Volunteer organizations come from script properties, never Code.gs. All of these are made up.
+// Volunteer organizations come from script properties, never the tracker script. All of these are made up.
 const VOLUNTEER = { IGNORED_DOMAINS: 'volunteerboard.example, harborstem.example', IGNORED_ORGS: 'HarborSTEM' };
 
 test('mail from an IGNORED_DOMAINS site (volunteer work) is ignored, whatever it says; look-alike domains are not', () => {

@@ -1,8 +1,24 @@
 {
   "scriptId": "YOUR_SCRIPT_ID",
   "rootDir": ".",
-  "scriptExtensions": [".gs"],
-  "htmlExtensions": [".html"],
-  "jsonExtensions": [".json"],
-  "skipSubdirectories": true
+  "scriptExtensions": [
+    ".gs"
+  ],
+  "htmlExtensions": [
+    ".html"
+  ],
+  "jsonExtensions": [
+    ".json"
+  ],
+  "skipSubdirectories": true,
+  "filePushOrder": [
+    "Main.gs",
+    "Labeling.gs",
+    "Review.gs",
+    "Claude.gs",
+    "Parse.gs",
+    "Messages.gs",
+    "Activity.gs",
+    "Postings.gs"
+  ]
 }

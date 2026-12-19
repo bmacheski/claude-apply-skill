@@ -1,4 +1,4 @@
-// Claude's review answers are checked by Code.gs (applyReview) before anything changes. These tests
+// Claude's review answers are checked by the tracker script (applyReview) before anything changes. These tests
 // play the part of a model that's been talked into bad answers by an email (prompt injection), and show that the
 // worst it can do is one small, allowed change to its own row. Made-up names only.
 const test = require('node:test');

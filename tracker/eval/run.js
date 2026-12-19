@@ -1,7 +1,7 @@
 // Measures a parser against labeled emails (eval/emails.json): how often it gets the company, role and
 // status right, how often it hands an email off for review, and how often it is wrong without saying so.
 //
-//   npm run eval                          the regex parser (Code.gs)
+//   npm run eval                          the regex parser (the tracker script)
 //   npm run eval -- --verbose             every case, not just the misses
 //   npm run eval -- --parser=eval/parsers/<file>.js
 //   npm run eval -- --json                machine-readable results
@@ -20,7 +20,7 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => {
 const parser = require(path.resolve(args.parser || path.join(__dirname, 'parsers', 'regex.js')));
 const { cases } = JSON.parse(fs.readFileSync(path.join(__dirname, 'emails.json'), 'utf8'));
 
-// The same legal words Code.gs's normalize() ignores, so "Acme Corp" and "Acme Corporation" match.
+// The same legal words the tracker script's normalize() ignores, so "Acme Corp" and "Acme Corporation" match.
 const LEGAL = /\b(inc|llc|l l c|corp|corporation|company|co|ltd|pllc|p a|p c)\b/g;
 const company = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9& ]+/g, ' ').replace(LEGAL, ' ').replace(/\s+/g, ' ').trim();
 const role = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/[\s.,!:;-]+$/, '').trim();

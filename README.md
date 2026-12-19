@@ -10,7 +10,7 @@ Sheet of every application up to date from your email.
   submitting. When you tell it you've submitted, it adds a row to the tracker Sheet with the company, role, posting
   link, location and salary (if you don't, the email sync adds a basic row from the confirmation email). It runs on
   Sonnet and handles one application per session, to keep usage low.
-- **The tracker** is a Google Sheet with an Apps Script (`tracker/Code.gs`). Hourly on weekdays it:
+- **The tracker** is a Google Sheet with an Apps Script (`tracker/*.gs`). Hourly on weekdays it:
   - labels new inbox mail that names a company already in the sheet, reads job emails with the Jobs label, and moves
     each application's status forward (Applied → Interviewing → Rejected), adding a row for an application it hasn't
     seen;
@@ -33,7 +33,7 @@ Sheet of every application up to date from your email.
   <img src="docs/tracker-flow-light.svg" width="680" alt="/apply adds a row to the Applications sheet. Gmail job emails get the Jobs label, and the hourly email sync reads them and updates the sheet. After each sync the posting check tests a few posting links. Claude, through the API with no tools, answers emails the sync can't work out. Every change is logged in the Activity tab, which a Claude audit checks on weekday evenings, pushing any fix to GitHub as a pull request for you to review.">
 </picture>
 
-- **Jobs label:** the script adds it to mail from hiring systems or with job phrases (one list in `Code.gs`),
+- **Jobs label:** the script adds it to mail from hiring systems or with job phrases (one list in `tracker/Labeling.gs`),
   and to mail that names a company already in the sheet. No Gmail filter to keep up.
 - **Claude review:** emails the sync can't work out go to Claude with personal details removed; the script
   checks every answer before using it.
@@ -68,10 +68,11 @@ correct a status the same email had set), now fixed; the one mistake left is a j
 SKILL.md              the /apply skill
 profile.example.md    template for your profile (copy to profile.md, which is gitignored)
 tracker/
-  Code.gs             the Apps Script
+  *.gs                the Apps Script, one file per part (Main, Labeling, Review, Claude, Parse, Messages,
+                      Activity, Postings); appsscript.json lists the only Google permissions it asks for
   SETUP.md            install and use: script, Jobs label, clasp, tests, eval
   DESIGN.md           why it's built this way
-  test/               Node tests for Code.gs, with fake Sheets and Gmail
+  test/               Node tests for the script, with fake Sheets and Gmail
   audit/              fixed rules that spot likely mistakes in the Activity tab
   eval/               labeled emails (made-up names), a scorer, and runs comparing the code with Claude
 tasks/                instructions for the Activity audit's scheduled task (a template; your details stay out)

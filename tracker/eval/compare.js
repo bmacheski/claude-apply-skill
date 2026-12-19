@@ -29,7 +29,7 @@ const model = arg('model');
 const flag = (name) => process.argv.includes(`--${name}`);
 // Without --all or --only, run just the plain eval and the production row: the one CLAUDE.md asks for.
 const only = flag('all') ? [] : (arg('only') || 'code only,production').toLowerCase().split(',').filter(Boolean);
-const DEFAULT_MODEL = (fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8').match(/var CLAUDE_MODEL = '([^']+)'/) || [])[1];
+const DEFAULT_MODEL = (fs.readFileSync(path.join(__dirname, '..', 'Claude.gs'), 'utf8').match(/var CLAUDE_MODEL = '([^']+)'/) || [])[1];
 const EMAILS = require('./emails.json').cases.length;
 
 // Asks a yes/no question on the terminal; anything but "yes" or "y" stops.

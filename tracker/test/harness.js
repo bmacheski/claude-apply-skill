@@ -1,10 +1,19 @@
-// Runs Code.gs in Node with small stand-ins for the Apps Script services it uses,
+// Runs the tracker script (the .gs files) in Node with small stand-ins for the Apps Script services it uses,
 // so handleMessage() and the parsing helpers can be tested without Google.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const CODE = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+// The script files in the order Apps Script loads them (filePushOrder in .clasp.example.json). Each runs as its own
+// script in one shared global, as in Apps Script, so a file that uses another file's top-level value before it
+// has loaded fails here too. Every .gs file must be listed.
+const ROOT = path.join(__dirname, "..");
+const FILES = JSON.parse(fs.readFileSync(path.join(ROOT, ".clasp.example.json"), "utf8")).filePushOrder;
+const onDisk = fs.readdirSync(ROOT).filter((f) => f.endsWith(".gs")).sort();
+if (JSON.stringify([...FILES].sort()) !== JSON.stringify(onDisk)) {
+  throw new Error("filePushOrder in .clasp.example.json must list every .gs file: " + onDisk.join(", "));
+}
+const SOURCES = FILES.map((f) => [f, fs.readFileSync(path.join(ROOT, f), "utf8")]);
 
 const HEADERS = ['Date Applied', 'Company', 'Role', 'Status', 'Posting Link', 'Location', 'Expected Salary', 'Posted Salary', 'Last Update', 'Last Change', 'Review Text', 'Posting Check'];
 
@@ -21,6 +30,17 @@ function loadScript(props = {}) {
     },
     Logger: { log() {} },
     Session: { getScriptTimeZone: () => 'America/New_York' },
+    // A script lock that is free unless a test takes it (lockState.held = true).
+    lockState: { held: false, released: 0 },
+    LockService: {
+      getScriptLock() {
+        const s = ctx.lockState;
+        return {
+          tryLock: () => { if (s.held) return false; s.held = true; return true; },
+          releaseLock: () => { s.held = false; s.released++; },
+        };
+      },
+    },
     Utilities: {
       formatDate: (d) => `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`,
       sleep() {},
@@ -28,7 +48,7 @@ function loadScript(props = {}) {
     SpreadsheetApp: { WrapStrategy: { CLIP: 'CLIP', WRAP: 'WRAP', OVERFLOW: 'OVERFLOW' } },
   };
   vm.createContext(ctx);
-  vm.runInContext(CODE, ctx, { filename: 'Code.gs' });
+  for (const [filename, code] of SOURCES) vm.runInContext(code, ctx, { filename });
   return ctx;
 }
 
