@@ -287,7 +287,10 @@ A Claude **cloud** scheduled task runs this on weekday evenings, with your compu
 the lines no rule settled to ask whether the change follows from the email (its Email text, or its Why when that's
 empty), and puts back a status the email clearly contradicts: up to 10 a run, only when the row still has the status
 that email set, only Status, Last Change and an empty Posting Link (NA on a rejection), with a `Claude` line on the
-Activity tab and ` – corrected by audit` on the flagged line. Anything unclear stays flagged for you. For a bug in
+Activity tab and ` – corrected by audit` on the flagged line. It also removes a row the sync added for an email that
+plainly isn't about an application (a sign-in code, a reminder to finish a profile, a job alert): up to 5 a run, only
+while the row is still the untouched `Needs review` row the sync made, with a `Claude` line on the Activity tab that
+keeps the row's values. Anything unclear stays flagged for you. For a bug in
 the `.gs` files it can reproduce in a test, it pushes the test and the fix to an `audit-fix-*` branch. It never merges or
 deploys; you review the PR as usual. The checks stay out of the Apps Script on purpose, to keep it small.
 
