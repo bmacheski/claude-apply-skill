@@ -57,7 +57,9 @@ private values stay out of the repo.
 | `IGNORED_ORGS` | Optional | `Harbor STEM` | Organizations to ignore by name, in the sender or the email, comma-separated. For volunteer mail. |
 
 The script also keeps two of its own. Don't edit them by hand:
-- `LAST_SYNC`: when the email sync last ran. Delete it to re-scan the last 30 days on the next run.
+- `LAST_SYNC`: when the email sync last ran. Delete it (and `SYNC_DONE`) to re-scan the last 30 days on the next run.
+- `SYNC_DONE`: only after a run that ran short of time: the emails it handled at the point it stopped, so the next
+  run skips them. The next full run deletes it.
 - `POSTINGS_CHECKED`: when each Posting Link was last checked. Delete it to check every Applied link again from the
   next run.
 
@@ -164,8 +166,9 @@ error, a bot check, a blocked request) leaves the row alone and tries again the 
 
 Statuses only move forward. The one exception: Claude's review may correct a status that the same email set (an
 acknowledgement the script read as Interview?). Anything you type by hand (Offer, Withdrawn, Interviewing) is never overwritten.
-The sync runs hourly, Monday to Friday.
-To re-scan from scratch, delete the `LAST_SYNC` script property (Project Settings → Script properties) and run `syncEmails`.
+The sync runs hourly, Monday to Friday. A run stops starting new work after 4.5 minutes (Apps Script ends runs at 6)
+and the next run carries on from the last email it handled.
+To re-scan from scratch, delete the `LAST_SYNC` and `SYNC_DONE` script properties (Project Settings → Script properties) and run `syncEmails`.
 
 ## Emails the script can't work out (Review Text, column K)
 When the script can't tell the company or role from an email, or can't classify it, it saves a trimmed copy in

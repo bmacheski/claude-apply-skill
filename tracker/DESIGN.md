@@ -272,9 +272,13 @@ Actions could be read by code on any branch.
 
 ## 8. Known limits and what's next
 
-- **Emails are tracked by time, not message ID.** The script reads mail since its last run (`LAST_SYNC`). Tracking
-  processed message IDs would mean a re-run or time overlap can never process an email twice. That's the standard
-  for event pipelines.
+- **Emails are tracked by time, plus message IDs at the edge.** The script reads mail since its last run
+  (`LAST_SYNC`). Apps Script ends a run at 6 minutes, so the sync stops starting new work at 4.5 (`outOfTime`).
+  A run that stops mid-batch saves `LAST_SYNC` as one second before the last email it handled (Gmail's `after:` may
+  leave out that second), plus the IDs of the emails it handled from then on (`SYNC_DONE`); the next run starts
+  there and skips those IDs, so a slow run neither repeats an email (a duplicate Activity line) nor skips one.
+  `LAST_SYNC` is saved before the Claude review and the posting checks, so a timeout in either never re-reads mail.
+  A full record of every processed ID would also survive a run killed outright, but would grow without end.
 - **The review queue lives in a column.** A tab of its own would make it easier to read. Every change already has
   a history: the Activity tab.
 - **Company names under 3 letters ("HP") are never matched,** on purpose, to avoid false matches.
@@ -285,7 +289,7 @@ Actions could be read by code on any branch.
   name with no role in the email still adds a new row, for you to merge.
 - **Only labeling caches the Company column.** Labeling reads it once per run, since it only adds Gmail labels.
   Everything that updates a row reads the sheet fresh, because an edit of yours can re-sort it mid-run (`onEdit`)
-  and there's no lock. A short race remains between a read and its write; `LockService` would close it.
+  and the sync's script lock doesn't cover `onEdit`. A short race remains between a read and its write.
 - **Posting checks are polite on purpose:** 6 links per run, at most 2 per job site, each link once a day, with an
   honest user agent. Sites showing a bot challenge are left alone, never bypassed.
 - **The posting check only trusts clear signals,** so it misses some removed jobs: LinkedIn links (never fetched),
