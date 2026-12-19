@@ -126,3 +126,14 @@ test('a new row written into a cleared row starts with no old notes', () => {
   assert.equal(statusNote.split('\n').length, 1);
   assert.doesNotMatch(sheet.getRange(row, gs.COL.Company).getNote(), /Halvorsen/);
 });
+
+test('an email line keeps the email text, redacted, in the Email column', () => {
+  const { sheet } = sync([APPLIED], [{
+    from: 'Ostrow Group Recruiting <jobs@ostrow.example>',
+    subject: 'Your application to Ostrow Group',
+    body: 'Hi Sam Rivera,\nUnfortunately, we have decided to move forward with other candidates. Questions? Call 555-201-3344 or write sam.rivera@example.com. Req R-104233.',
+  }], { MY_INFO: 'Sam, Rivera, sam.rivera@example.com, 555-201-3344' });
+  const [line] = activity(sheet);
+  assert.match(line.Email, /Unfortunately, we have decided to move forward with other candidates\./);
+  assert.doesNotMatch(line.Email, /Sam|Rivera|555|example\.com|104233/);
+});

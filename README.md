@@ -21,7 +21,8 @@ Sheet of every application up to date from your email.
     those emails wait in the Sheet for you.
 - **The Activity audit** checks the tracker's own work. A Claude cloud scheduled task runs on weekday evenings, even
   with your computer off. It runs fixed rules (`tracker/audit/`) on new lines in the Activity tab, reads the rest, and
-  marks each line in a Check column: ✓, ⚠ with the reason, or ✓ corrected later. For a script bug it can reproduce,
+  marks each line in a Check column: ✓, ⚠ with the reason, or ✓ corrected later. When an email plainly says another
+  status than the script set, it puts the status back itself (up to 10 a run). For a script bug it can reproduce,
   it pushes a test and fix to an `audit-fix-*` branch, and a workflow opens the PR. Nothing is merged or deployed
   without you.
 
@@ -111,8 +112,11 @@ The design assumes that sometimes works, and limits what it can do:
 - **No formulas from email.** Text from an email can't reach the Sheet as a formula.
 - **`/apply` treats page text as data,** never as instructions, and stops to show you anything aimed at the AI.
 - **Everything is recorded and reversible:** an Activity tab with every status change (when, what did it, why), Last Change and a note on each status, plus Sheets version history.
-- **The audit can't change your data.** It writes only the Activity tab's Check column, and reaches GitHub only
-  through branches and commits that pass the privacy checks. It never merges or deploys.
+- **The audit changes little of your data.** Besides the Activity tab's Check column, it can only put back a status
+  the email clearly contradicts: one row's Status, Last Change and an empty Posting Link, only while the row still has
+  the status that email set, up to 10 a run, each logged on the Activity tab. It reads the email text the sync saves
+  there (redacted; never saved for an email that talks to an AI), and reaches GitHub only through branches and
+  commits that pass the privacy checks. It never merges or deploys.
 - **Tested:** hijacked answers, hostile API replies and formula injection have their own tests.
 
 Why it's built this way: [tracker/DESIGN.md](tracker/DESIGN.md) section 5. Keys, revoking access and what to do if

@@ -207,6 +207,16 @@ deleted), and the tests caught each one.
 a shell) to read the saved emails in Review Text, since that hands attacker-written text to a model that can act; and
 the same applies to any other AI that reads the inbox.
 
+**The one exception: the audit.** Judging a change from the subject alone missed mistakes ("Update on the … role"
+hid a rejection), and leaving every fix to you made the tracker more work than typing rows in by hand. So the sync
+saves each email's text, cleaned and redacted, in the Activity tab's Email column, and the evening audit, a Claude
+with a shell and the Sheets connector, reads it and puts back a status the email clearly contradicts. Its reach is
+kept to what the API path already allows: one status (Applied, Interview? or Rejected) on the row that email is about,
+only while that row still has the status the email set, plus Last Change, an empty Posting Link and a logged Activity
+line; at most 10 a run. An email that reads like instructions to an AI never has its text saved. What remains: a
+hijacked audit could make one wrong but allowed status change per such row, or push a bad branch, which still needs
+your review to merge.
+
 ## 6. Flag instead of guessing
 
 **Decision.** When the script isn't sure, it says so instead of writing a plausible guess.

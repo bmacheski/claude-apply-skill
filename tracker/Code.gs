@@ -49,7 +49,7 @@ function loadColumns(sheet) {
 // "Posting removed" sits between Applied and Interview?, so a later interview or rejection email still wins.
 var RANK = { 'Needs review': 0.5, 'Applied': 1, 'Posting removed': 1.5, 'Interview?': 2, 'Interviewing': 2.5, 'Rejected': 3 };
 
-var REJECTED = /unfortunately|not (be )?moving forward|move forward with other|decided to (pursue|proceed|move forward) with (other|another)|not (been )?selected|no longer (being )?considered|position has been filled|will not be proceeding|not to proceed|regret to inform|(move|moving|go|going) (forward )?in a different direction|did not see a match|(is|was) not a (match|fit)|not (be )?a fit for|other candidates whose|decided not to move forward|will not be moving|pursue other candidates|won['’]?t be (advancing|moving forward|proceeding)|not (be )?advancing|(decided|chosen|elected) to (go|move ahead|proceed) with (another|other|a different)/i;
+var REJECTED = /unfortunately|not (be )?moving forward|move forward with other|decided to (pursue|proceed|move forward) with (other|another)|not (been )?selected|no longer (being )?considered|position has been filled|(role|position|job|opening|requisition) (has been|was|is now|is) (filled|closed)|no longer (considering|accepting|reviewing) (additional |new |further |any )?(applications|applicants|candidates)|will not be proceeding|not to proceed|regret to inform|(move|moving|go|going) (forward )?in a different direction|did not see a match|(is|was) not a (match|fit)|not (be )?a fit for|other candidates whose|decided not to move forward|will not be moving|pursue other candidates|won['’]?t be (advancing|moving forward|proceeding)|not (be )?advancing|(decided|chosen|elected) to (go|move ahead|proceed) with (another|other|a different)/i;
 
 // Confirmations carry rejection-sounding boilerplate that decides nothing: "If you are not selected, we'll keep
 // your resume on file", "You will receive an email if you are no longer being considered", "Unfortunately, we are
@@ -66,6 +66,15 @@ function rejected(text) {
   return REJECTED.test(kept);
 }
 var INTERVIEW = /schedule (an? |a time|time)|availability (for|to)|phone screen|set up (a|an) (call|interview)|invite you to (an? )?interview|next round|available for (an? )?(quick |brief |short )?(technical |phone |video |virtual )?(interview|call|chat|conversation)|times? (that )?works? for (an? )?(quick |brief |short )?(call|chat|interview|conversation)|next step[^.\n]{0,80}(assessment|challenge|exercise)|(please|like you to) (complete|take) (the|a|an|our|this) [\w -]{0,30}(assessment|challenge|exercise)/i;
+// Confirmations promise an interview only if you're picked: "If your qualifications match our requirements, we will
+// contact you to schedule an initial interview." interviewRequest() drops each sentence or bullet that makes the
+// interview depend on being selected (qualifications that match, being shortlisted, moving forward) before looking
+// for an interview request. "If you are interested, please share your availability" is a real request and is kept.
+var IF_SELECTED = /\b(if|should|once|when|in the event)\b[^.!?]{0,80}\b((qualifications?|background|experience|skills|profile|candidacy|application)\b[^.!?]{0,40}\b(match|meets?|aligns?|fits?)|(are|is|be|get|been) (selected|shortlisted|chosen)|(advance|move forward|moving forward|progress)\b|(a )?(good |strong )?(fit|match) for)/i;
+function interviewRequest(text) {
+  var kept = text.split(/(?<=[.!?;])\s+|\s+[-•*–—]\s+|\n/).filter(function (s) { return !IF_SELECTED.test(s); }).join(' . ');
+  return INTERVIEW.test(kept);
+}
 // Emails that are ignored entirely (no row, no review): reminders about an application you didn't finish
 // (you stop applications that turn out not to be a good fit), notices that you've started one ("Thanks for
 // starting your application"; the submitted application sends its own email), and account emails (sign-in links, email
@@ -74,7 +83,7 @@ var INTERVIEW = /schedule (an? |a time|time)|availability (for|to)|phone screen|
 var INCOMPLETE = /(application|it)\b[^.]{0,80}\b(is|remains) (still |currently )?((listed|marked|showing|shown) )?(as )?incomplete|incomplete application|(finish|complete|resume|continue) your (job )?application|(haven't|have not|did not|didn't) (yet )?(finish|complete|submit)(ed)? your application|(you('ve| have)|you) (just )?started (your|an|a) (job )?application|for starting (your|an|a|the) (job )?application/i;
 var ACCOUNT_ONLY = /sign-?in link|log ?in link|verify your (email|account)|(verification|security|one-time|login|sign-?in|access) (pass)?code|passcode|activate your account|reset your password|confirm your email|(create|set ?up|set) (a |your )?(new )?password|password set-?up/i;
 function ignored(text) {
-  if (rejected(text) || INTERVIEW.test(text)) return false;
+  if (rejected(text) || interviewRequest(text)) return false;
   return INCOMPLETE.test(text) || (ACCOUNT_ONLY.test(text) && !APPLIED.test(text));
 }
 // Mail that is never about a job application: volunteer work, which the tracker doesn't follow.
@@ -168,7 +177,9 @@ function syncEmails() {
     });
   });
   messages.sort(function (a, b) { return a.getDate() - b.getDate(); });
-  messages.forEach(function (m) { handleMessage(sheet, m); });
+  messages.forEach(function (m) {
+    try { handleMessage(sheet, m); } finally { ACTIVITY_EMAIL = ''; }
+  });
   // With an API key set, emails saved for review are answered by Claude now (no tools; see reviewWithClaude), and
   // each answer goes through applyReview's checks straight away.
   try { reviewWithClaude(sheet); } catch (e) { Logger.log('reviewWithClaude failed: ' + e); }
@@ -1102,6 +1113,7 @@ function sentByMe(m) {
 
 function handleMessage(sheet, m) {
   if (sentByMe(m)) { Logger.log('Ignored (sent by you): ' + clip(m.getSubject(), 80)); return; }
+  ACTIVITY_EMAIL = activityEmailText(m);
   var subject = m.getSubject();
   var body = m.getPlainBody().slice(0, 4000);
   var text = subject + '\n' + body;
@@ -1109,13 +1121,15 @@ function handleMessage(sheet, m) {
   // Plain-text email wraps lines mid-sentence ("decided to pursue\nother candidates"), so the status
   // patterns read it with every run of whitespace as one space. Role and company patterns keep the line breaks.
   var oneLine = text.replace(/\s+/g, ' ');
+  // An email that talks to an AI never gets its text into the Activity tab, where the audit (a Claude with tools) reads it.
+  if (INSTRUCTIONS.test(oneLine)) ACTIVITY_EMAIL = '';
   if (ignored(oneLine)) {
     Logger.log('Ignored (unfinished application or account email): ' + clip(subject, 80));
     logNoChange(sheet, 0, 'skipped (account or unfinished-application email)', m);
     return;
   }
   var status = rejected(oneLine) ? 'Rejected'
-             : INTERVIEW.test(oneLine) ? 'Interview?'
+             : interviewRequest(oneLine) ? 'Interview?'
              : APPLIED.test(oneLine) ? 'Applied'
              : 'Needs review';
   // An email that talks to an AI ("ignore your previous instructions") changes no status by itself and is kept
@@ -1195,10 +1209,18 @@ function handleMessage(sheet, m) {
 // A job email the sync read but changed nothing for, in the Activity tab, so the evening audit can catch an update
 // that was missed (a rejection read as a confirmation, an interview skipped as account mail). Your own mail and
 // volunteer mail aren't logged: skipping them is the point. `row` is 0 when the email matched no row.
+// The Activity tab's Email column: the email's text, cleaned and redacted like review text (no names, addresses,
+// phone numbers or IDs), so the evening audit can judge a change from what the email said, not just its subject.
+// Set while one email is handled, for the lines that email writes; empty for every other line.
+var ACTIVITY_EMAIL = '';
+var ACTIVITY_EMAIL_MAX = 1500;
+function activityEmailText(m) {
+  try { return clip(cleanBody(m), ACTIVITY_EMAIL_MAX); } catch (e) { Logger.log('activityEmailText failed: ' + e); return ''; }
+}
 function logNoChange(sheet, row, change, m) {
   try {
     logActivity(sheet, [[new Date(), row ? cellText(sheet, row, 'Company') : '', row ? cellText(sheet, row, 'Role') : '',
-      change, 'email', emailWhy(m), '']]);
+      change, 'email', emailWhy(m), ACTIVITY_EMAIL]]);
   } catch (e) { Logger.log('logActivity failed: ' + e); }
 }
 
@@ -1285,7 +1307,7 @@ function recordChange(sheet, row, status, why, from) {
   // The log never gets in the way of the change itself.
   try {
     logActivity(sheet, [[now, cellText(sheet, row, 'Company'), cellText(sheet, row, 'Role'),
-      changeText(from, status), whoDid(why), why, '']]);
+      changeText(from, status), whoDid(why), why, whoDid(why) === 'email' ? ACTIVITY_EMAIL : '']]);
   } catch (e) { Logger.log('logActivity failed: ' + e); }
 }
 function cellText(sheet, row, field) { return COL[field] ? String(sheet.getRange(row, COL[field]).getValue() || '').trim() : ''; }
