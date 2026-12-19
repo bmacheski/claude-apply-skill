@@ -255,9 +255,10 @@ test('"Which job?" matches a role on the sheet when the email omits a parentheti
 // The script read an acknowledgement's "if there is interest, we will reach out to schedule an interview" as
 // Interview? and saved the email for review. The review answered Applied, but statuses only move forward, so the
 // wrong status stayed and the review cleared the flag: the sheet said Interview? with nothing left to catch it.
+// A confirmation the patterns still misread as an interview request ("may schedule a call"), for the review to correct.
 const CONDITIONAL = {
   from: 'no-reply@us.greenhouse-mail.io', subject: 'Thank you for applying!',
-  body: 'Thank you for your application and interest in Initech!\nWe have received your submission, and our team will review it shortly. If there is an interest in moving forward, we will reach out to schedule an interview!\nThe recruiting team at Initech',
+  body: 'Thank you for your application and interest in Initech!\nWe have received your submission, and our team will review it shortly and may schedule a call with a few applicants!\nThe recruiting team at Initech',
 };
 function answerSaved(sheet, gs, answer) {
   gs.applyReview(sheet, 2, JSON.stringify(answer));

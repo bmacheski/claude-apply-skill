@@ -448,3 +448,27 @@ test('a real rejection that also has conditional boilerplate is still Rejected',
   }]);
   assert.equal(sheet.rows()[0].Status, 'Rejected');
 });
+
+test('a confirmation that says "if your qualifications match, we will contact you to schedule an interview" stays Applied', () => {
+  const { sheet } = sync([], [{
+    from: 'Dana Pell <dana@brightwell.example>',
+    subject: 'Thank you for your application to Brightwell',
+    body: 'Dear Sam Rivera,\n\nThank you for taking the time to apply for the Data Analyst position at Brightwell. We have received your application.\n\nWhat happens next:\n\nIf your qualifications match our requirements, we will contact you to schedule an initial interview.\n\nShould you not be selected for this particular role, we will keep your resume on file.',
+  }]);
+  assert.equal(sheet.rows()[0].Status, 'Applied');
+});
+
+test('an interview request is still Interview? when it also has a selection condition, or an "if you are interested"', () => {
+  const status = (body) => sync([], [{ from: 'Acme <jobs@acme.example>', subject: 'Your application', body }]).sheet.rows()[0].Status;
+  assert.equal(status('We would like to schedule an interview with you. If you are selected after this round, we will be in touch about next steps.'), 'Interview?');
+  assert.equal(status('Thanks for applying! If you are interested, please share your availability for a 30 minute call.'), 'Interview?');
+});
+
+test('"this role has been filled, and we are no longer considering additional applications" is Rejected', () => {
+  const { sheet } = sync([], [{
+    from: 'no-reply@kestrel.example',
+    subject: 'Update on the Data Analyst role at Kestrel',
+    body: 'Hi Sam,\n\nThank you for applying for the Data Analyst role at Kestrel. We know how much time and effort goes into an application.\n\nThis role has been filled, and we are no longer considering additional applications. New roles open regularly.\n\nThank you again for your interest in Kestrel.',
+  }]);
+  assert.equal(sheet.rows()[0].Status, 'Rejected');
+});

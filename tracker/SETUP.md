@@ -216,8 +216,11 @@ The **Activity** tab logs every status change, newest first, one line each:
 
 **By** is what made the change: **email** (the sync read a message), **posting check**, **Claude review** (a checked
 review answer), **you** (an edit in the sheet) or **Claude** (a fix or a new row Claude made through the Sheets
-connector). **Why** is the same text as Last Change: the email's time, sender and subject, or what the posting page
-said. To find what went wrong, look at the lines around when it happened.
+connector, including the evening audit's corrections). **Why** is the same text as Last Change: the email's time,
+sender and subject, or what the posting page said. **Email**, on lines the email sync wrote, is the email's own text,
+cleaned and redacted like review text (your details, recruiters' names, addresses, phone numbers and IDs replaced),
+up to 1,500 characters, so the audit can judge a change from what the email said rather than its subject. To find
+what went wrong, look at the lines around when it happened.
 
 **Job emails that changed nothing** are logged too, by **email**, so a missed update leaves a trace:
 - `no change (email read as Applied, status stays Applied)`: the email matched a row but didn't move its status (a
@@ -269,9 +272,12 @@ node audit/run.js activity.json [--applications applications.json] [--me "First 
 
 A Claude **cloud** scheduled task runs this on weekday evenings, with your computer on or off (its instructions:
 [`tasks/audit-activity.md`](../tasks/audit-activity.md)). It writes `✓` or `⚠ reason` to each line's Check cell, reads
-the lines no rule settled to ask whether the change follows from its Why, and, for a bug in `Code.gs` it can reproduce
-in a test, pushes the test and the fix to an `audit-fix-*` branch. It never merges or deploys; you review the PR as
-usual. The checks stay out of the Apps Script on purpose, to keep it small.
+the lines no rule settled to ask whether the change follows from the email (its Email text, or its Why when that's
+empty), and puts back a status the email clearly contradicts: up to 10 a run, only when the row still has the status
+that email set, only Status, Last Change and an empty Posting Link (NA on a rejection), with a `Claude` line on the
+Activity tab and ` – corrected by audit` on the flagged line. Anything unclear stays flagged for you. For a bug in
+`Code.gs` it can reproduce in a test, it pushes the test and the fix to an `audit-fix-*` branch. It never merges or
+deploys; you review the PR as usual. The checks stay out of the Apps Script on purpose, to keep it small.
 
 How it's set up: the cloud task gets only the
 Google Sheets connector and this repo, through the Claude GitHub App installed on this repo alone. Its
