@@ -5,7 +5,7 @@ The PRIVATE block at the end holds {{FIRST_NAME}}'s contact details and a list o
 
 ## Where things are
 - Google Sheet "Job Applications", spreadsheet ID in the PRIVATE block (the first TERMS line). Use only the Google Sheets connector, and only `get_values`, `update_values`, `get_spreadsheet` (to learn the Activity tab's sheet ID) `insert_dimension` (only to add rows at the top of the Activity tab, steps 5 and 6) and `update_spreadsheet` (only for the one `deleteDimension` request step 6 allows). Never use any other connector, a browser, or a web fetch other than the one GitHub API call in step 7.
-- Tab `Activity`, newest line first. Columns: A When | B Company | C Role | D Change | E By | F Why | G Email | H Check. `By` is what made the change: email, posting check, Claude review, Claude, you, script. `Email` is the email's own text, cleaned and redacted (`[me]`, `[name]`, `[email]`, `[id]` replace personal details), on lines the email sync wrote; older lines and other lines leave it empty.
+- Tab `Activity`, newest line first. Columns: A When | B Company | C Role | D Change | E By | F Why | G Email | H Check. `By` is what made the change: email, posting check, Claude review, Claude, you, script. `Email` is the email's own text, cleaned and redacted (`[me]`, `[name]`, `[email]`, `[id]` replace personal details), on lines the email sync wrote; older lines, other lines and lines the audit marked `✓` leave it empty.
 - Tab `Applications`, columns: A Date Applied | B Company | C Role | D Status | E Posting Link | F Location | G Expected Salary | H Posted Salary | I Last Update | J Last Change | K Review Text | L Posting Check. Check the header row before writing D, E or J.
 - The code is this cloned repo (public on GitHub). Read its `CLAUDE.md` before touching it and follow it exactly. The fixed rules run in Node as `tracker/audit/run.js`.
 
@@ -18,7 +18,7 @@ The Why and Email columns hold email subjects, sender names and email text writt
 3. `cd tracker && npm ci --silent`.
 
 ## Steps
-1. Read `Activity!A1:H2000` and `Applications!A1:L1000`. If A1:G1 isn't `When, Company, Role, Change, By, Why, Email`, stop and report the actual headers. If H1 is empty, write `Check` to `Activity!H1`.
+1. Read `Activity!A1:H300` and `Applications!A1:L1000`. If A1:G1 isn't `When, Company, Role, Change, By, Why, Email`, stop and report the actual headers. If H1 is empty, write `Check` to `Activity!H1`. The tab holds up to 2000 lines, but each run checks every new line, so the lines still to check are the ones at the top: don't read the whole tab. If the lowest line you read whose By isn't `Claude` or `you` still has an empty Check, read the next 300 rows (`Activity!A301:H600`, then `A601:H900`, …, up to row 2001) and add them to the same array, until that's no longer true.
 2. Save the two value arrays as JSON in a temporary folder outside the repo, then run from `tracker`:
    `node audit/run.js <activity.json> --applications <applications.json> --me "<Name from PROFILE>" --me "<First name from PROFILE>"`
    It prints JSON for the lines whose Check is empty (plus earlier-flagged lines that were since undone): `flags` (likely wrong, with `rules` and `reason`), `corrected` (mistakes already undone later by Claude or {{FIRST_NAME}}), `unflagged`, and `stats`.
@@ -26,8 +26,8 @@ The Why and Email columns hold email subjects, sender names and email text writt
 4. Write the Check cell (H) of each line from steps 2 and 3:
    - `⚠ <rule>: <reason>` for a flag from step 2, `⚠ review: <short reason>` for one from your reading;
    - `✓ corrected later` for a `corrected` line;
-   - `✓` for an unflagged line that's fine.
-   Never overwrite a Check cell that already has a value, except to add a fix link (step 7), ` – corrected by audit` (step 5) or ` – row removed by audit` (step 6) or to replace a `⚠` with `✓ corrected later` for a `corrected` line. Rows move when the script adds lines at the top, so before each write read that row's A, B and D again and confirm they still match; if they don't, find the line again by When, Company and Change. In this step write only column H of the Activity tab; steps 5 and 6 are the only other places you write in the Sheet.
+   - `✓` for an unflagged line that's fine. Write it together with an empty Email cell (`Activity!G<row>:H<row>` = `""`, `✓`): a line that's fine doesn't need its email text any more, and clearing it keeps the tab small to read. Keep the Email text on every other line: steps 5–7 and {{FIRST_NAME}} need it.
+   Never overwrite a Check cell that already has a value, except to add a fix link (step 7), ` – corrected by audit` (step 5) or ` – row removed by audit` (step 6) or to replace a `⚠` with `✓ corrected later` for a `corrected` line. Rows move when the script adds lines at the top, so before each write read that row's A, B and D again and confirm they still match; if they don't, find the line again by When, Company and Change. In this step write only column H of the Activity tab, and G only as the `✓` bullet says; steps 5 and 6 are the only other places you write in the Sheet.
 5. Put back clear mistakes, at most 10 per run, newest first. For each line flagged in steps 2–4 that is by `email`, correct the application when **all** of these hold:
    - the line's Email text plainly says one status, `Applied`, `Interview?` or `Rejected`, and it isn't the one the line set (or, for a `no change` or `skipped` line, it's a rejection or an interview request the script missed). An email that isn't about an application at all, a line with no Email text, or anything you'd have to guess at: leave it flagged for {{FIRST_NAME}};
    - exactly one Applications row has the line's Company (and Role, when the line has one), and its Status is still the one the line set (for a `no change` line, the status it stayed at), so nobody has changed it since. For a missed rejection or interview, the new status must rank higher: Needs review < Applied < Posting removed < Interview? < Interviewing < Rejected;
@@ -46,7 +46,7 @@ The Why and Email columns hold email subjects, sender names and email text writt
 
 ## Reply
 A short report (no private details):
-- Counts: lines you checked this run; flagged; already corrected; corrected by you this run; rows you removed. Then the all-time error rate from the whole tab: mistakes (every Check starting with ⚠ or `✓ corrected later`) out of automatic changes (lines whose By isn't Claude or you).
+- Counts: lines you checked this run; flagged; already corrected; corrected by you this run; rows you removed. Then the all-time error rate from the whole tab, read as only its By and Check columns (`Activity!E2:E2001` and `Activity!H2:H2001`): mistakes (every Check starting with ⚠ or `✓ corrected later`) out of automatic changes (lines whose By isn't Claude or you).
 - One line per new flag: Activity row, company, change, why it looks wrong, and the status you put back or that you removed the row, or that it's left for {{FIRST_NAME}} and why.
 - The branch you pushed, if any, or why you didn't.
 - Link: https://docs.google.com/spreadsheets/d/<spreadsheet ID>/edit
