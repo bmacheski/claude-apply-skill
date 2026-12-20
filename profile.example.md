@@ -19,6 +19,9 @@ Copy this file to `profile.md` in the same folder and fill in your own details.
 
 ## Resume file
 - Path: `C:\path\to\your_resume.pdf`
+- Google Doc ID: `your-resume-doc-id` (the Doc the PDF is made from; `/apply` copies it to tailor the wording for a job.
+  Leave it out to always upload the PDF as it is.)
+- Downloads folder: `C:\Users\you\Downloads` (where Chrome saves the tailored PDF)
 
 ## Education
 - Example University, City, ST — BS, Computer Science

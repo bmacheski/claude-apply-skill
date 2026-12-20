@@ -6,8 +6,10 @@ Sheet of every application up to date from your email.
 ## What it does
 
 - **`/apply`** opens a job application in Chrome (through Claude in Chrome), finds and reads the job posting, and fills
-  in every page from your profile: contact details, work history, resume upload, standard answers. It stops before
-  submitting. When you tell it you've submitted, it adds a row to the tracker Sheet with the company, role, posting
+  in every page from your profile: contact details, work history, resume upload, standard answers. Before filling, it
+  offers to reword resume lines to use the posting's terms for experience you already have (never adding any), and
+  with your OK applies them to a copy of your resume Doc and uploads that copy's PDF; your original is never changed.
+  It stops before submitting. When you tell it you've submitted, it adds a row to the tracker Sheet with the company, role, posting
   link, location and salary (if you don't, the email sync adds a basic row from the confirmation email). It runs on
   Sonnet and handles one application per session, to keep usage low.
 - **The tracker** is a Google Sheet with an Apps Script (`tracker/*.gs`). Hourly on weekdays it:
@@ -89,7 +91,8 @@ CLAUDE.md             rules for agents working in this repo
 3. Install the tracker: see [tracker/SETUP.md](tracker/SETUP.md), which starts with a from-scratch checklist.
 4. In Claude Code, run `/apply` with a job application open in Chrome, or `/apply <url>`.
 
-Needs Claude Code with the Claude in Chrome extension and the Google Sheets connector.
+Needs Claude Code with the Claude in Chrome extension and the Google Sheets connector. Resume tailoring also needs
+the Google Docs and Google Drive connectors and your resume as a Google Doc (its ID in `profile.md`).
 
 ## Tests
 
@@ -113,6 +116,9 @@ The design assumes that sometimes works, and limits what it can do:
 - **Less to leak.** Names, contact details, links and amounts are removed before an email leaves the script.
 - **No formulas from email.** Text from an email can't reach the Sheet as a formula.
 - **`/apply` treats page text as data,** never as instructions, and stops to show you anything aimed at the AI.
+- **Resume tailoring only rewords.** It may use the posting's terms for experience already on your resume or profile,
+  never add skills or experience, edits only a per-job copy after you approve each change, and lists the posting's
+  terms it couldn't back up instead of adding them.
 - **Everything is recorded and reversible:** an Activity tab with every status change (when, what did it, why), Last Change and a note on each status, plus Sheets version history.
 - **The audit changes little of your data.** Besides the Activity tab's Check column, it can only put back a status
   the email clearly contradicts: one row's Status, Last Change and an empty Posting Link, only while the row still has
