@@ -231,7 +231,8 @@ review answer), **you** (an edit in the sheet) or **Claude** (a fix or a new row
 connector, including the evening audit's corrections). **Why** is the same text as Last Change: the email's time,
 sender and subject, or what the posting page said. **Email**, on lines the email sync wrote, is the email's own text,
 cleaned and redacted like review text (your details, recruiters' names, addresses, phone numbers and IDs replaced),
-up to 1,500 characters, so the audit can judge a change from what the email said rather than its subject. To find
+up to 1,500 characters, so the audit can judge a change from what the email said rather than its subject. The audit
+clears it once it marks a line `✓`, so the tab stays small to read; flagged lines keep it. To find
 what went wrong, look at the lines around when it happened.
 
 **Job emails that changed nothing** are logged too, by **email**, so a missed update leaves a trace:
@@ -290,7 +291,9 @@ that email set, only Status, Last Change and an empty Posting Link (NA on a reje
 Activity tab and ` – corrected by audit` on the flagged line. It also removes a row the sync added for an email that
 plainly isn't about an application (a sign-in code, a reminder to finish a profile, a job alert): up to 5 a run, only
 while the row is still the untouched `Needs review` row the sync made, with a `Claude` line on the Activity tab that
-keeps the row's values. Anything unclear stays flagged for you. For a bug in
+keeps the row's values. Anything unclear stays flagged for you. It reads the tab from the top, 300 lines at a time,
+only as far as the lines it hasn't checked yet, and clears the Email text of each line it marks `✓`, so a run's
+cost doesn't grow with the tab (up to 2,000 lines). For a bug in
 the `.gs` files it can reproduce in a test, it pushes the test and the fix to an `audit-fix-*` branch. It never merges or
 deploys; you review the PR as usual. The checks stay out of the Apps Script on purpose, to keep it small.
 

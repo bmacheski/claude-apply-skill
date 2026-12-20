@@ -213,7 +213,9 @@ saves each email's text, cleaned and redacted, in the Activity tab's Email colum
 with a shell and the Sheets connector, reads it and puts back a status the email clearly contradicts. Its reach is
 kept to what the API path already allows: one status (Applied, Interview? or Rejected) on the row that email is about,
 only while that row still has the status the email set, plus Last Change, an empty Posting Link and a logged Activity
-line; at most 10 a run. It may also delete a row the sync itself added for an email that isn't about an application,
+line; at most 10 a run. The Email text is kept only while it's needed: the audit clears it on a line it marks `✓`
+and reads the tab only down to the last line it hasn't checked, so the saved text it reads stays a few days' worth
+rather than the whole 2,000-line tab. It may also delete a row the sync itself added for an email that isn't about an application,
 but only an untouched `Needs review` row with one Activity line, at most 5 a run, one `deleteDimension` per row, each
 logged with the row's values; real applications never sit in that state, because anything you or Claude touched
 leaves it. An email that reads like instructions to an AI never has its text saved. What remains: a
