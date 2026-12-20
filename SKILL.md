@@ -36,6 +36,33 @@ Keep the rows you read: the logging step reuses them instead of reading the trac
 
 If it matches, stop before touching the form and tell the user when they applied (Date Applied) and its current Status. Only continue if they say to. If the tracker can't be read, say so in one line and continue.
 
+## Tailor the resume wording
+After the duplicate check and before filling anything, offer once to check the resume's wording against the posting,
+so an applicant tracking system (ATS) and a recruiter's keyword search find the experience the applicant has. This
+changes only a copy for this job: never edit the original Doc or the resume PDF.
+
+- **Read the resume once:** the Google Doc whose ID is under "Resume file" in `profile.md`, with the Google Docs
+  connector (follow the `google-workspace` skill). If there's no Doc ID or the connector isn't available, say so in one
+  line, skip this step and upload the PDF.
+- **Propose at most 8 changes,** each as `old line → new line (posting term)`. A change may only:
+  - use the posting's word for work the resume already describes ("worked with clients" → "stakeholder management");
+  - name a tool or skill the resume or `profile.md` already shows elsewhere, or spell out an abbreviation (CI/CD);
+  - move an existing bullet higher when it matches the posting best.
+  Never add a skill, tool, employer, title, date, number or project that the resume and `profile.md` don't already
+  have, and never copy sentences from the posting or add hidden text. Keep the resume the same length.
+- **List the gaps apart:** posting terms the resume has nothing behind, under "Not added (no experience on record)".
+  Leave them out of the resume. The user may tell you they do have that experience; only then reword a line for it,
+  in their words.
+- **Ask once:** apply all, apply some (by number), or skip. With nothing worth changing, say so in one line and go on.
+  On skip, upload the PDF as usual.
+- **On yes:** `copy_file` the Doc with the title `<original Doc title>_<company in lowercase, spaces as _>` (it lands in
+  the same folder), make only the approved changes to the copy, and read the changed lines back once. Then save a PDF
+  of the copy: in Claude's tab group open `https://docs.google.com/document/d/<copy ID>/export?format=pdf`; Chrome
+  saves it as `<copy title>.pdf` in the downloads folder named in `profile.md`. That PDF is the resume for this
+  application. If the file isn't there, ask the user to download the copy as a PDF (File → Download → PDF) and tell you
+  where it is.
+- Mention the copy (with its link) and the PDF in the hand-off summary.
+
 ## Fill fast
 Work in as few tool calls as possible:
 - **Read each page once.** Use `read_page` (or `get_page_text`) to list every field on the page before filling. Don't take a screenshot per field; screenshot only to check the result or when the structure is unclear.
@@ -61,7 +88,7 @@ Work in as few tool calls as possible:
 - **Skills fields stay empty.** Never add skills, and remove any the site added on its own (Workday's resume autofill and "(Suggested)" skills, for example). If a form requires at least one skill, stop and ask.
 
 ## Resume file
-- The path is in `profile.md`.
+- Upload the tailored PDF if "Tailor the resume wording" made one; otherwise the PDF whose path is in `profile.md`.
 - Upload it to the resume/CV field with the `file_upload` tool. If the upload fails, stop and ask the user to attach the file themselves, then continue once they say it's done.
 - If the site offers "autofill from resume," you may use it, but check every autofilled field against `profile.md` and fix any mistakes.
 
