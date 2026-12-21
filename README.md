@@ -8,7 +8,8 @@ Sheet of every application up to date from your email.
 - **`/apply`** opens a job application in Chrome (through Claude in Chrome), finds and reads the job posting, and fills
   in every page from your profile: contact details, work history, resume upload, standard answers. Before filling, it
   offers to reword resume lines to use the posting's terms for experience you already have (never adding any), and
-  with your OK applies them to a copy of your resume Doc and uploads that copy's PDF; your original is never changed.
+  with your OK applies them to a copy of your resume Doc and uploads that copy's PDF. The Doc and PDF keep your
+  resume's names and go in a folder named for the company, next to the originals, which never change.
   It stops before submitting. When you tell it you've submitted, it adds a row to the tracker Sheet with the company, role, posting
   link, location and salary (if you don't, the email sync adds a basic row from the confirmation email). It runs on
   Sonnet and handles one application per session, to keep usage low.

@@ -55,13 +55,20 @@ changes only a copy for this job: never edit the original Doc or the resume PDF.
   in their words.
 - **Ask once:** apply all, apply some (by number), or skip. With nothing worth changing, say so in one line and go on.
   On skip, upload the PDF as usual.
-- **On yes:** `copy_file` the Doc with the title `<original Doc title>_<company in lowercase, spaces as _>` (it lands in
-  the same folder), make only the approved changes to the copy, and read the changed lines back once. Then save a PDF
-  of the copy: in Claude's tab group open `https://docs.google.com/document/d/<copy ID>/export?format=pdf`; Chrome
-  saves it as `<copy title>.pdf` in the downloads folder named in `profile.md`. That PDF is the resume for this
-  application. If the file isn't there, ask the user to download the copy as a PDF (File → Download → PDF) and tell you
-  where it is.
-- Mention the copy (with its link) and the PDF in the hand-off summary.
+- **On yes, put the copy in a folder named for the company, keeping the original names.** The folder name is the
+  company as the posting writes it, minus characters Windows doesn't allow in names (`\ / : * ? " < > |`).
+  - **Doc:** look for a folder with that name in the original Doc's Drive folder (`search_files`, `parentId` = the
+    Doc's parent, folder MIME type); create it with `create_file` (`application/vnd.google-apps.folder`) only if it
+    isn't there. If a Doc with the original title is already in it, ask whether to replace it (trash the old one
+    first) or stop. Then `copy_file` the Doc into that folder with the original Doc's title, make only the approved
+    changes to the copy, and read the changed lines back once.
+  - **PDF:** in Claude's tab group open `https://docs.google.com/document/d/<copy ID>/export?format=pdf`. Chrome saves
+    it in the downloads folder named in `profile.md` as `<Doc title>.pdf` (or with ` (1)` and so on added, if that name
+    is taken there). Move that newest file to `<resume PDF's folder>\<company>\<resume PDF's file name>`, creating
+    the folder if needed, for example `...\resumes\Harborline\jane_doe_resume.pdf`. Never write to the original
+    PDF's own path. That PDF is the resume for this application. If the download isn't there, ask the user to download
+    the copy as a PDF (File → Download → PDF) and tell you where it is.
+- Mention the copy (with its link) and the PDF's path in the hand-off summary.
 
 ## Fill fast
 Work in as few tool calls as possible:
