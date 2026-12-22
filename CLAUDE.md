@@ -31,7 +31,11 @@ for `gh` commands and `git push`) stop anything that matches a private term.
   forever, so it's only for ordinary words that happen to be company names.
 
 ## Other rules
-- Work on a branch and open a PR; merge or deploy (`clasp push`) only when the user says so for that PR.
+- Work on a branch and open a PR; merge only when the user says so for that PR.
+- **Deploy right after the merge.** When a merged PR changed what the live script runs (`tracker/*.gs` or
+  `tracker/appsscript.json`), deploy it straight away without asking again: from an up-to-date, clean `main`, run
+  `clasp push --force` in `tracker`, then `clasp pull` into a temporary folder and check it matches. Never deploy an
+  unmerged branch. The cloud audit still never merges or deploys: after merging one of its PRs, deploy from here.
 - **Keep the docs current in the same PR.** Every PR that changes behavior, setup, files or rules updates the docs
   it affects: `README.md` (what it does, layout, security, privacy), `tracker/SETUP.md` (install and use),
   `tracker/DESIGN.md` (why), and this file (rules). Check each one against the change before opening the PR, and say
