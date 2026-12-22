@@ -298,6 +298,12 @@ Actions could be read by code on any branch.
   and the sync's script lock doesn't cover `onEdit`. A short race remains between a read and its write.
 - **Posting checks are polite on purpose:** 6 links per run, at most 2 per job site, each link once a day, with an
   honest user agent. Sites showing a bot challenge are left alone, never bypassed.
+- **Two checks before "Posting removed".** One clear signal can still be wrong: a careers site answered 410 overnight for
+  a job that was live again by morning, and a job board's API said 404 for a job whose page still took applications.
+  So the second check must be on a later day and at least 8 hours away on the clock, since a site that refreshes its
+  listings every night would give the same wrong answer at the same hour. A quick retry would only catch short
+  glitches. The cost is that real removals show up at least a day late, and a job gone for days and then reposted is
+  still marked removed.
 - **The posting check only trusts clear signals,** so it misses some removed jobs: LinkedIn links (never fetched),
   and career sites that still show a normal page after a job closes. Job boards with a public API are the reliable
   case; Workday and Greenhouse-on-a-company-page each needed a second lookup to tell "removed" from "blocked".
