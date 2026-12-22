@@ -8,7 +8,7 @@ which is gitignored).
 - `/apply` adds a row through Claude's Google Sheets connector when you tell it you've submitted. It doesn't watch
   the tab, since every check costs a full step; if you don't tell it, the email sync adds a row from the confirmation
   email, without location and salary.
-- The Apps Script below updates statuses from job emails hourly on weekdays; after each email sync it checks a small batch of Posting Links (6 per run, at most 2 per job site, each link once a day) and marks taken-down jobs "Posting removed". If the Sheet has a **Posting Check** column (column L; type the header yourself on an existing Sheet), each check writes its time and result there: `live`, `removed`, `unknown` (the site blocked the check or gave no clear answer), or `can't tell` (the page loads but shows no job text, as with apply-only forms and pages built by JavaScript); the last two are retried the next day. Only what the page shows a reader counts: the reCAPTCHA on an apply form, a CDN's background bot-check script and "job not found" messages kept in a page's scripts are ignored. LinkedIn links read "not checked", since LinkedIn is never fetched. The column only shows results; clearing or editing it doesn't change which links are checked. There is no web app and no public URL.
+- The Apps Script below updates statuses from job emails hourly on weekdays; after each email sync it checks a small batch of Posting Links (6 per run, at most 2 per job site, each link once a day) and marks taken-down jobs "Posting removed" once a second check on a later day agrees. If the Sheet has a **Posting Check** column (column L; type the header yourself on an existing Sheet), each check writes its time and result there: `live`, `maybe removed` (a first answer, not confirmed yet), `removed` (confirmed), `unknown` (the site blocked the check or gave no clear answer), or `can't tell` (the page loads but shows no job text, as with apply-only forms and pages built by JavaScript); the last two are retried the next day. Only what the page shows a reader counts: the reCAPTCHA on an apply form, a CDN's background bot-check script and "job not found" messages kept in a page's scripts are ignored. LinkedIn links read "not checked", since LinkedIn is never fetched. The column only shows results; clearing or editing it doesn't change which links are checked. There is no web app and no public URL.
 
 ## From a blank slate
 Everything, in order. **You** marks steps only you can do (sign-ins, approvals, keys); Claude Code can do the rest
@@ -56,12 +56,14 @@ private values stay out of the repo.
 | `IGNORED_DOMAINS` | Optional | `volunteer.example` | Sender domains to ignore (subdomains included), comma-separated. For volunteer mail. |
 | `IGNORED_ORGS` | Optional | `Harbor STEM` | Organizations to ignore by name, in the sender or the email, comma-separated. For volunteer mail. |
 
-The script also keeps two of its own. Don't edit them by hand:
+The script also keeps a few of its own. Don't edit them by hand:
 - `LAST_SYNC`: when the email sync last ran. Delete it (and `SYNC_DONE`) to re-scan the last 30 days on the next run.
 - `SYNC_DONE`: only after a run that ran short of time: the emails it handled at the point it stopped, so the next
   run skips them. The next full run deletes it.
 - `POSTINGS_CHECKED`: when each Posting Link was last checked. Delete it to check every Applied link again from the
-  next run.
+  next run (a link waiting for its second check still waits).
+- `POSTINGS_MAYBE`: links that looked removed once, with the date and hour, waiting for a second check. Delete it to
+  start those over.
 
 ### Updating the script (clasp)
 After the first install, changes go up with [clasp](https://github.com/google/clasp), Google's command line for Apps
@@ -119,7 +121,7 @@ labels more than the script does. An old filter pasted from an earlier version o
 | Interviewing | you, from the dropdown, once interviews are under way (not detected from email yet). Another interview email leaves it alone; a rejection still changes it to Rejected |
 | Rejected | an "unfortunately / not moving forward" email |
 | Needs review | a Jobs email it couldn't classify |
-| Posting removed | the daily posting check, when the job's link is gone (only Applied rows are checked), or when you set the Posting Link to NA on an Applied row |
+| Posting removed | the daily posting check, when two checks on different days find the job's link gone (only Applied rows are checked), or when you set the Posting Link to NA on an Applied row |
 
 Mail from a company not in the sheet gets a new row with whatever status the email shows. The company comes from the sender name; when the sender is just an address or a job site ("no-reply@us.greenhouse-mail.io"), it comes from the email text instead ("Thank you for applying to Vector360!"). The Role is filled when the email names it ("…for the Junior AI and Workflow Engineer role"), otherwise left blank. Check these rows: the guess can be wrong.
 When that email is an update (a rejection, an interview) rather than a confirmation, the application came earlier: Date Applied is taken from the earliest "thanks for applying" email with the Jobs label that names the company, up to 120 days before the update, and Last Change says which date it used. With no such email, Date Applied is the update's own date, and Last Change says that too. Only the Jobs label is searched and only the date is kept, so label old application mail if you want it found (a Gmail search, select all, **Label as → Jobs**; labeling old mail never adds rows). Rows stay in Date Applied order, oldest first: a Date Applied you type or fix moves its row into place.
@@ -135,12 +137,18 @@ Mail you sent yourself (a reply in a thread labeled Jobs) is ignored too: the sc
 Deleted mail is still picked up for 30 days, until Gmail empties the Trash. Mail in Spam is ignored. When a job is marked Rejected and its Posting Link is empty, the link is set to NA.
 
 Every status the script changes is written to the **Last Change** column (column J): when, and what did it, e.g.
-`12/3/2026 2:04 PM → Posting removed: posting check (applytojob.com): page said "no longer accepting"` or
+`12/3/2026 2:04 PM → Posting removed: posting check (applytojob.com): page said "no longer accepting" (confirmed by a second check)` or
 `12/3/2026 9:15 AM → Rejected: email 12/3/2026 9:02 AM from Skyline Systems Recruiting: "Your application…"`.
 The Status cell also gets a note (black corner triangle; hover to read) with the last 10 changes, newest first.
 A status change with no record was made by hand or by Claude. If the Last Change column is missing, only the note is written.
 
-**How the posting check decides.** Only a clear signal marks a job removed; anything uncertain (a timeout, a server
+**How the posting check decides.** It takes two "removed" answers. After the first, the row stays Applied and Posting
+Check says `maybe removed`. The link is checked again on a later day, at least 8 hours away on the clock (first seen
+at 1 AM: the next weekday between 9 AM and 5 PM). If it's still gone, the status changes; if it's live, the row carries
+on as normal; if the answer is unclear, it's tried again another day. Setting the Posting Link to NA still changes the
+status at the next run.
+
+Only a clear signal counts as removed; anything uncertain (a timeout, a server
 error, a bot check, a blocked request) leaves the row alone and tries again the next day.
 - Greenhouse, Lever, SmartRecruiters, Ashby, Workday, Workable and BambooHR links are checked through each site's
   public job API. SmartRecruiters' one-click apply links (`…/oneclick-ui/company/<name>/publication/<id>`) go through
@@ -224,7 +232,7 @@ The **Activity** tab logs every status change, newest first, one line each:
 
 | When | Company | Role | Change | By | Why | Email |
 |---|---|---|---|---|---|---|
-| 12/14/2026 2:40 AM | Ostrow Group | Data Analyst | Applied → Posting removed | posting check | posting check (ostrow.example): page returned HTTP 404 | |
+| 12/14/2026 2:40 AM | Ostrow Group | Data Analyst | Applied → Posting removed | posting check | posting check (ostrow.example): page returned HTTP 404 (confirmed by a second check) | |
 
 **By** is what made the change: **email** (the sync read a message), **posting check**, **Claude review** (a checked
 review answer), **you** (an edit in the sheet) or **Claude** (a fix or a new row Claude made through the Sheets
@@ -336,8 +344,8 @@ belong in it.
 - `test/pagecheck.test.js`: the posting check on a plain careers page: a reCAPTCHA or CDN bot-check script is not a bot
   check, "job not found" wording kept in scripts is not a removal, a real block page is still unknown, and a page with
   no job text is "can't tell".
-- `test/postingcheck.test.js`: what the Posting Check column shows after each check (time and result), with
-  fetching stubbed.
+- `test/postingcheck.test.js`: what the Posting Check column shows after each check (time and result), and that
+  the status changes only after a second "removed" on a later day and at another time of day. Fetching is stubbed.
 - `test/corrections.test.js`: corrections in the Activity tab: what counts as one (your first change to a script-filled
   Company or Role) and what never does, including a property test over random edits.
 - `test/activity.test.js`: the Activity tab: a line for each status change by email, the posting check and you, newest

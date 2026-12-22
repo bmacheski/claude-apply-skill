@@ -13,6 +13,18 @@ var JOB_TEXT = /responsibilit|qualifications|requirements|what you.ll (do|bring)
 var POSTING_BATCH = 6;
 var MAX_PER_SITE = 2;
 
+// One "removed" answer isn't enough: career sites answer 404 or 410 for a job that's back hours later. The status
+// changes only when a second check says so too, on a later day and at least this many hours away on the clock, so
+// a site that refreshes its listings at the same time every night can't fool both checks.
+var CONFIRM_HOURS_APART = 8;
+function postingNow() { return new Date(); }  // its own function so tests can set the time
+
+// first: { date: 'yyyy-MM-dd', hour: 0-23 } of the first "removed" answer.
+function canConfirm(first, today, hour) {
+  var gap = Math.abs(hour - first.hour);
+  return today > first.date && Math.min(gap, 24 - gap) >= CONFIRM_HOURS_APART;
+}
+
 function checkPostings() {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
   loadColumns(sheet);
@@ -21,8 +33,11 @@ function checkPostings() {
   if (last < 2) return;
 
   var props = PropertiesService.getScriptProperties();
-  var today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var now = postingNow();
+  var today = Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var hour = Number(Utilities.formatDate(now, Session.getScriptTimeZone(), 'H'));
   var checked = JSON.parse(props.getProperty('POSTINGS_CHECKED') || '{}');  // url -> last check date
+  var maybe = JSON.parse(props.getProperty('POSTINGS_MAYBE') || '{}');  // url -> first "removed" answer, not confirmed yet
 
   var links = sheet.getRange(2, COL['Posting Link'], last - 1, 1).getValues();
   var statuses = sheet.getRange(2, COL['Status'], last - 1, 1).getValues();
@@ -42,33 +57,53 @@ function checkPostings() {
       return;
     }
     current[url] = true;
+    if (maybe[url] && !canConfirm(maybe[url], today, hour)) return;  // too soon for the second check
     if (checked[url] !== today) due.push({ row: i + 2, url: url, last: checked[url] || '' });
   });
 
   // Least recently checked first; never-checked links go first of all.
   due.sort(function (a, b) { return a.last < b.last ? -1 : a.last > b.last ? 1 : a.row - b.row; });
-  var perSite = {}, done = 0;
+  var perSite = {}, done = 0, confirmed = [];
   for (var k = 0; k < due.length && done < POSTING_BATCH; k++) {
     var site = siteOf(due[k].url);
     if ((perSite[site] || 0) >= MAX_PER_SITE) continue;
     perSite[site] = (perSite[site] || 0) + 1;
     done++;
-    var state = postingState(due[k].url);
-    if (state === 'removed') markRemoved(sheet, due[k].row, 'posting check (' + site + '): ' + removedWhy);
-    showCheck(sheet, due[k].row, stamp(new Date()) + ' → ' + (CHECK_WORDS[state] || state));
-    checked[due[k].url] = today;  // 'unknown' counts as checked too, so a blocked site isn't retried today
+    var url = due[k].url;
+    var state = postingState(url);
+    var words = CHECK_WORDS[state] || state;
+    if (state === 'removed') {
+      // The same link can be on two rows, so ask canConfirm again: a first answer from this run doesn't count.
+      if (maybe[url] && canConfirm(maybe[url], today, hour)) {
+        markRemoved(sheet, due[k].row, 'posting check (' + site + '): ' + removedWhy + ' (confirmed by a second check)');
+        confirmed.push(url);
+      } else {
+        maybe[url] = maybe[url] || { date: today, hour: hour };
+        words = 'maybe removed: ' + removedWhy + ' (not confirmed; checked again another day)';
+      }
+    } else if (state === 'live') {
+      delete maybe[url];
+    } else if (maybe[url]) {
+      words = 'maybe removed, not confirmed: ' + words;
+    }
+    showCheck(sheet, due[k].row, stamp(now) + ' → ' + words);
+    checked[url] = today;  // 'unknown' counts as checked too, so a blocked site isn't retried today
   }
 
   // Forget links no longer on the sheet (or no longer Applied) so the record stays small.
+  // A confirmed link is forgotten too, so a row you set back to Applied starts over with two checks.
   Object.keys(checked).forEach(function (u) { if (!current[u]) delete checked[u]; });
+  Object.keys(maybe).forEach(function (u) { if (!current[u]) delete maybe[u]; });
+  confirmed.forEach(function (u) { delete maybe[u]; });
+  props.setProperty('POSTINGS_MAYBE', JSON.stringify(maybe));
   props.setProperty('POSTINGS_CHECKED', JSON.stringify(checked));
 }
 
 // What the Posting Check column says. It only shows results: which links are due comes from
-// POSTINGS_CHECKED, so editing or clearing a cell changes nothing.
+// POSTINGS_CHECKED and POSTINGS_MAYBE, so editing or clearing a cell changes nothing.
 var CHECK_WORDS = {
   live: 'live',
-  removed: 'removed',
+  removed: 'removed',  // confirmed; a first answer reads "maybe removed"
   unknown: 'unknown (blocked or no clear answer; retried tomorrow)',
   unreadable: "can't tell (page loads but shows no job text; retried tomorrow)"
 };
