@@ -122,3 +122,81 @@ test('typing a Date Applied moves the row into place; editing another column doe
   typeIn(gs, sheet, 4, col, '11/6/2026');
   assert.deepEqual(sheet.rows().map((r) => r.Company), ['Brightpath Youth', 'Quillmark', 'Northwind Labs']);
 });
+
+// ---------- rows corrected after they were added ----------
+
+const APPLIED_ON = new Date(2026, 10, 6, 9, 15);
+// A row added as Applied from an email that was really a rejection, before anything corrects it.
+function misread(emails, { rows = EXISTING, role = 'Data Platform Engineer' } = {}) {
+  const gmail = fakeGmail(emails);
+  const { gs, sheet } = run(rows, gmail, [{ ...confirmation('Quillmark', REJECTED_AT), body: `Thank you for applying to our ${role} position at Quillmark.` }]);
+  const at = () => sheet.rows().findIndex((r) => r.Company === 'Quillmark' && r.Role === role) + 2;
+  const set = (field, v) => sheet.getRange(at(), gs.COL[field]).setValue(v);
+  const date = () => day(new Date(sheet.rows()[at() - 2]['Date Applied']));
+  return { gs, sheet, gmail, at, set, date };
+}
+
+test('a confirmation corrected to Rejected gets its Date Applied at the next sync, once, and sorts into place', () => {
+  const t = misread([confirmation('Quillmark', APPLIED_ON)]);
+  assert.equal(t.gs.fixAppliedDates(t.sheet), 0, 'nothing to do while it is Applied');
+  assert.equal(t.gmail.queries.length, 0);
+  t.set('Status', 'Rejected');
+  assert.equal(t.gs.fixAppliedDates(t.sheet), 1);
+  assert.equal(t.date(), '11/6/2026');
+  assert.deepEqual(t.sheet.rows().map((r) => r.Company), ['Brightpath Youth', 'Quillmark', 'Northwind Labs']);
+  const log = t.sheet.getParent().getSheetByName('Activity').data[1];
+  assert.equal(log[3], 'Date Applied: 12/11/2026 → 11/6/2026');
+  assert.equal(t.gs.fixAppliedDates(t.sheet), 0);
+  assert.equal(t.gmail.queries.length, 1);
+});
+
+test('a company filled in later triggers the lookup', () => {
+  const gmail = fakeGmail([confirmation('Quillmark', APPLIED_ON)]);
+  const { gs, sheet } = run([], gmail, [{ ...rejection(), subject: 'Update on your application',
+    body: 'Unfortunately, we will not be moving forward with your application.' }]);
+  assert.equal(gmail.queries.length, 0);
+  assert.equal(gs.fixAppliedDates(sheet), 0, 'an address is not a company');
+  sheet.getRange(2, gs.COL['Company']).setValue('Quillmark');
+  assert.equal(gs.fixAppliedDates(sheet), 1);
+  assert.equal(day(new Date(sheet.rows()[0]['Date Applied'])), '11/6/2026');
+});
+
+test('a Date Applied typed by hand is never replaced', () => {
+  const t = misread([confirmation('Quillmark', APPLIED_ON)]);
+  t.set('Date Applied', '11/20/2026');
+  t.set('Status', 'Rejected');
+  assert.equal(t.gs.fixAppliedDates(t.sheet), 0);
+  assert.equal(t.date(), '11/20/2026');
+  assert.equal(t.gmail.queries.length, 0);
+});
+
+test('an earlier application to the same company for another role does not set the date', () => {
+  const t = misread([confirmation('Quillmark', APPLIED_ON)], { role: 'Support Analyst' });
+  t.set('Status', 'Rejected');
+  assert.equal(t.gs.fixAppliedDates(t.sheet), 0);
+  assert.equal(t.date(), '12/11/2026');
+});
+
+test('a confirmation that names no role counts only when the company has one row', () => {
+  const vague = { ...confirmation('Quillmark', APPLIED_ON), body: 'We received your application.' };
+  const one = misread([vague]);
+  one.set('Status', 'Rejected');
+  assert.equal(one.gs.fixAppliedDates(one.sheet), 1);
+  const two = misread([vague]);
+  two.sheet.appendRow(['11/6/2026', 'Quillmark', 'Support Analyst', 'Applied', 'https://z']);
+  two.set('Status', 'Rejected');
+  assert.equal(two.gs.fixAppliedDates(two.sheet), 0);
+  assert.equal(two.date(), '12/11/2026');
+});
+
+test('nothing found is searched once per company; a failed search is tried again', () => {
+  const t = misread([]);
+  t.set('Status', 'Rejected');
+  t.gs.GmailApp = { search() { throw new Error('Gmail unavailable'); } };
+  assert.equal(t.gs.fixAppliedDates(t.sheet), 0);
+  t.gs.GmailApp = t.gmail;
+  t.gs.fixAppliedDates(t.sheet);
+  t.gs.fixAppliedDates(t.sheet);
+  assert.equal(t.gmail.queries.length, 1);
+  assert.equal(t.date(), '12/11/2026');
+});

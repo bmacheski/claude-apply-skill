@@ -257,6 +257,9 @@ function syncLocked() {
     try { reviewWithClaude(sheet); } catch (e) { Logger.log('reviewWithClaude failed: ' + e); }
   }
   if (outOfTime()) return;
+  // Rows corrected since they were added (by the review just now, or by hand) may have an earlier application email.
+  try { fixAppliedDates(sheet); } catch (e) { Logger.log('fixAppliedDates failed: ' + e); }
+  if (outOfTime()) return;
 
   // After statuses are up to date from email, check a few posting links.
   // A failure here never affects the email sync.
