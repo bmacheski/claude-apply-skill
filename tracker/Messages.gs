@@ -48,7 +48,7 @@ function handleMessage(sheet, m) {
     var applied = status !== 'Applied' && named ? appliedDateFor(named, m.getDate()) : null;
     var dateNote = status === 'Applied' ? ''
       : applied ? ', Date Applied from the application email of ' + Utilities.formatDate(applied, Session.getScriptTimeZone(), 'M/d/yyyy')
-      : ', Date Applied is this email\'s date: no application email found';
+      : NO_APPLICATION_EMAIL;
     if (COL['Date Applied']) newRow[COL['Date Applied'] - 1] = dayOnly(applied || m.getDate());
     newRow[COL['Company'] - 1] = sender;
     if (role && COL['Role']) newRow[COL['Role'] - 1] = role;
@@ -68,6 +68,8 @@ function handleMessage(sheet, m) {
     // So a later correction by you is counted, with the email it came from (notes move with their cells on sort).
     markFilled(sheet, added, 'Company', sender, 'email', needsHelp, emailText);
     markFilled(sheet, added, 'Role', role, 'email', needsHelp);
+    // Date Applied is only this email's date: fixAppliedDates looks again if the row is corrected later.
+    if (COL['Date Applied'] && !applied) markEmailDate(sheet.getRange(added, COL['Date Applied']), m.getDate(), '');
     sortByDate(sheet);
     invalidateCompanyCache();
     return;
@@ -157,7 +159,12 @@ function sortByDate(sheet) {
 // application to the same company in an earlier job search isn't picked. Only the date is used: nothing from
 // that email is saved or sent anywhere.
 var LOOKBACK_DAYS = 120;
+var NO_APPLICATION_EMAIL = ', Date Applied is this email\'s date: no application email found';
 function appliedDateFor(company, before) {
+  try { return findApplicationDate(company, before); } catch (e) { Logger.log('appliedDateFor failed: ' + e); return null; }
+}
+// The same, but a failed search throws. `sameJob`, if given, gets a confirmation's text and can turn it down.
+function findApplicationDate(company, before, sameJob) {
   var name = normalize(String(company || ''));
   if (name.length < 3 || typeof GmailApp === 'undefined') return null;
   // The name goes into the search as one quoted phrase; quotes and backslashes are dropped so it stays one.
@@ -167,19 +174,90 @@ function appliedDateFor(company, before) {
   var to = new Date(before.getTime() + 86400000);  // before: is exclusive and by day; times are checked below
   var query = 'label:' + JOBS_LABEL + ' -in:spam "' + phrase + '" after:' + day(from) + ' before:' + day(to);
   var best = null;
-  try {
-    GmailApp.search(query, 0, 20).forEach(function (t) {
-      t.getMessages().forEach(function (m) {
-        var d = m.getDate();
-        if (d >= before || d < from) return;
-        var text = (m.getSubject() + '\n' + m.getPlainBody().slice(0, 4000)).replace(/\s+/g, ' ');
-        if (!APPLIED.test(text) || rejected(text)) return;
-        if (!containsWord(normalize(m.getFrom() + ' ' + text), name)) return;
-        if (!best || d < best) best = d;
-      });
+  GmailApp.search(query, 0, 20).forEach(function (t) {
+    t.getMessages().forEach(function (m) {
+      var d = m.getDate();
+      if (d >= before || d < from) return;
+      var raw = m.getSubject() + '\n' + m.getPlainBody().slice(0, 4000);
+      var text = raw.replace(/\s+/g, ' ');
+      if (!APPLIED.test(text) || rejected(text)) return;
+      if (!containsWord(normalize(m.getFrom() + ' ' + text), name)) return;
+      if (sameJob && !sameJob(raw)) return;
+      if (!best || d < best) best = d;
     });
-  } catch (e) { Logger.log('appliedDateFor failed: ' + e); return null; }
+  });
   return best;
+}
+
+// The lookup above runs when a row is added, so it misses a row that was wrong at that moment: a rejection read as a
+// confirmation, or a company only named later. Such a row's Date Applied cell gets a note with the email's exact
+// time, and every sync looks again once the row has a real company and a status past Applied, whoever corrected it
+// (the Claude review, you, or Claude through the Sheets connector). It can't run in onEdit, which has no Gmail access.
+// Each company and role is searched once. A Date Applied that no longer matches the note was typed: it stays.
+var EMAIL_DATE = 'Date Applied is the date of the email that added this row: ';
+var DATE_SEARCHED = 'No application email found for: ';
+function markEmailDate(cell, date, searched) {
+  cell.setNote(EMAIL_DATE + date.toISOString() + (searched ? '\n' + DATE_SEARCHED + searched : ''));
+}
+function parseEmailDate(note) {
+  var lines = String(note || '').split('\n');
+  if (lines[0].indexOf(EMAIL_DATE) !== 0) return null;
+  var date = new Date(lines[0].slice(EMAIL_DATE.length));
+  if (isNaN(date.getTime())) return null;
+  return { date: date, searched: (lines[1] || '').indexOf(DATE_SEARCHED) === 0 ? lines[1].slice(DATE_SEARCHED.length) : '' };
+}
+
+// Whether a confirmation is about this row's job. The row may really be an application of its own (applied, then
+// rejected later), so an earlier application to the same company for another role must not set its date.
+function sameJobAs(role, company, onlyRow) {
+  var mine = normalize(role);
+  return function (text) {
+    if (mine && containsWord(normalize(text), mine)) return true;
+    if (!onlyRow) return false;
+    var named = normalize(roleFromText(text, company) || '');
+    return !mine || !named || containsWord(mine, named);
+  };
+}
+
+function fixAppliedDates(sheet) {
+  var c = COL['Date Applied'], last = sheet.getLastRow(), fixed = 0;
+  if (!c || last < 2) return 0;
+  var notes = sheet.getRange(2, c, last - 1, 1).getNotes();
+  for (var i = 0; i < notes.length && !outOfTime(); i++) {
+    var row = i + 2, note = notes[i][0], mark = parseEmailDate(note);
+    if (!mark) continue;
+    var cell = sheet.getRange(row, c);
+    if (cell.getNote() !== note) break;  // an edit re-sorted the sheet: the next sync carries on
+    var was = new Date(cell.getValue());
+    if (isNaN(was.getTime()) || dayOnly(was).getTime() !== dayOnly(mark.date).getTime()) { cell.clearNote(); continue; }
+    var status = cellText(sheet, row, 'Status'), company = cellText(sheet, row, 'Company'), role = cellText(sheet, row, 'Role');
+    // Posting removed says nothing about the email: only an Applied row gets it.
+    if (!status || ['Needs review', 'Applied', 'Posting removed'].indexOf(status) !== -1 || !usableSender(company)) continue;
+    var job = clip(company + ' | ' + role, 200);
+    if (mark.searched === job) continue;
+    var onlyRow = matchCompany(sheet, normalize(company)).length < 2;
+    var applied;
+    try { applied = findApplicationDate(company, mark.date, sameJobAs(role, company, onlyRow)); }
+    catch (e) { Logger.log('fixAppliedDates failed: ' + e); break; }  // tried again next sync
+    // The search takes a moment, and an edit of yours can re-sort the sheet meanwhile.
+    if (cell.getNote() !== note || cellText(sheet, row, 'Company') !== company) break;
+    if (!applied) { markEmailDate(cell, mark.date, job); continue; }
+    cell.setValue(dayOnly(applied)).setNumberFormat(DATE_FORMAT);
+    cell.clearNote();
+    var day = function (d) { return Utilities.formatDate(d, Session.getScriptTimeZone(), 'M/d/yyyy'); };
+    if (COL['Last Change']) {
+      var change = cellText(sheet, row, 'Last Change');
+      var now = change.replace(NO_APPLICATION_EMAIL, ', Date Applied from the application email of ' + day(applied));
+      if (now !== change) sheet.getRange(row, COL['Last Change']).setValue(now);
+    }
+    try {
+      logActivity(sheet, [[new Date(), company, role, 'Date Applied: ' + day(mark.date) + ' → ' + day(applied), 'script',
+        'application email found after the row was corrected', '']]);
+    } catch (e) { Logger.log('logActivity failed: ' + e); }
+    fixed++;
+  }
+  if (fixed) { sortByDate(sheet); invalidateCompanyCache(); }
+  return fixed;
 }
 
 // Every status change the script makes is recorded: the "Last Change" column (if the sheet has one)

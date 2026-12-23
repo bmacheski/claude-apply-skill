@@ -296,6 +296,11 @@ Actions could be read by code on any branch.
 - **Only labeling caches the Company column.** Labeling reads it once per run, since it only adds Gmail labels.
   Everything that updates a row reads the sheet fresh, because an edit of yours can re-sort it mid-run (`onEdit`)
   and the sync's script lock doesn't cover `onEdit`. A short race remains between a read and its write.
+- **Date Applied is looked up again by the sync, not at the correction.** A new row that only has its email's date
+  carries a note with that email's time, and each sync retries the lookup once the row has a company and a status past
+  Applied (`fixAppliedDates`). One place covers every kind of correction: `onEdit` can't read Gmail, and never sees
+  Claude's edits. A status you change by hand may be a real update instead of a correction, so the application email
+  must be for the same role, or name no role when the company has a single row. Otherwise the date stays as it is.
 - **Posting checks are polite on purpose:** 6 links per run, at most 2 per job site, each link once a day, with an
   honest user agent. Sites showing a bot challenge are left alone, never bypassed.
 - **Two checks before "Posting removed".** One clear signal can still be wrong: a careers site answered 410 overnight for
