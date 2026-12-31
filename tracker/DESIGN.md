@@ -11,13 +11,13 @@ genuinely ambiguous, and as little email text sent out as possible.
 ## 1. Parse with code first; use an LLM only for what the code can't handle
 
 **Decision.** The script reads job emails with patterns (company, role, status). Anything it can't work out is saved
-to Review Text, and a scheduled Claude task finishes those rows.
+to Review Text, and the script asks the Claude API about it in the same run (section 2).
 
 **Why.**
 - **Rules that must never break live in code**, where tests can prove them:
   - a status only moves forward (Applied → Interview? → Rejected), except that a review may correct a status set
     by the same email it's reviewing (section 1);
-  - a status you typed by hand is never overwritten;
+  - a status only you use (Offer, Withdrawn) is never overwritten;
   - an email never updates the wrong application.
 
   An LLM's output can only be checked after the fact; code can be tested beforehand.
@@ -158,8 +158,8 @@ being influenced by what it reads, so the design assumes it sometimes will be, a
     ("Greenhouse", "greenhouse-mail", "no-reply") is refused, even though it appears in the email's From line.
     Names under 3 letters are refused too, matching the sync's own rule.
   - **The same rules as the email sync**, in shared code (`advanceStatus`): forward-only statuses (a status set by
-    the email being reviewed may be corrected, `correctStatus`; one from any other email never lowered), hand-typed
-    statuses final, real company names never replaced.
+    the email being reviewed may be corrected, `correctStatus`; one from any other email never lowered), statuses
+    only you use (Offer, Withdrawn) final, real company names never replaced.
   - **One row:** an answer affects only the row its email is on (or, for "Which job?", the one application whose
     role the email names). Nothing is deleted except a duplicate row the script itself created.
   - **Rate limit:** at most 20 rows per run.
@@ -254,7 +254,8 @@ Actions could be read by code on any branch.
 | Property tests | Do the rules hold for thousands of random companies, roles, senders and personal details? | `test/*.test.js` ([fast-check](https://fast-check.dev), [Faker](https://fakerjs.dev)) |
 | Eval | How often is the parsing actually right? | `npm run eval`, `eval/emails.json` |
 
-- **Tests fail the build; the eval doesn't.** Tests check rules that must always hold. The eval informs decisions:
+- **Tests fail the build; the eval fails it only for a wrong answer nothing flagged.** Tests check rules that must always
+  hold. Beyond that one limit, the eval informs decisions:
   whether a change helped, and whether more parsing should move to an LLM. Another parser, an LLM included, can be
   scored on the same emails by adding a file to `eval/parsers/`.
 - **The eval found what the tests didn't.** Its first run: 50% correct, 12% flagged, **38% wrong and not flagged**,

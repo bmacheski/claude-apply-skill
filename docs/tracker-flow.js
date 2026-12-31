@@ -15,7 +15,7 @@ const BOXES = [
   [460, 130, 180, 56, 'Claude review', 'Answers unclear emails', 'claude'],
   [250, 220, 180, 56, 'Email sync', 'Hourly on weekdays', 'script'],
   [460, 220, 180, 56, 'Posting check', 'Still live or removed?', 'script'],
-  [40, 330, 600, 70, 'Applications sheet', 'Applied → Interviewing, Rejected or Posting removed', 'plain'],
+  [40, 330, 600, 70, 'Applications sheet', 'Applied → Interview?, Rejected or Posting removed', 'plain'],
   [40, 440, 180, 56, 'Activity tab', 'Every change and why', 'plain'],
   [250, 440, 180, 56, 'Activity audit', 'Weekday evenings', 'claude'],
   [460, 440, 180, 56, 'GitHub', 'Fix PR for you to review', 'plain'],

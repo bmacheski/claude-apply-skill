@@ -15,7 +15,7 @@ Everything, in order. **You** marks steps only you can do (sign-ins, approvals, 
 if you ask it to set things up from this file.
 
 1. **You:** install Claude Code with the Claude in Chrome extension, and connect the **Google Sheets** connector on
-   claude.ai (Settings → Connectors).
+   claude.ai (Settings → Connectors). For resume tailoring, also connect **Google Docs** and **Google Drive**.
 2. **You:** fork or clone this repo to `~/.claude/skills/apply`. Then Claude: `git config core.hooksPath hooks`, and
    add `hooks/check-public-text.js` to `~/.claude/settings.json` (see the README's Privacy section).
 3. **You:** copy `profile.example.md` to `profile.md` and fill it in (Claude can help from your resume).
@@ -118,7 +118,7 @@ labels more than the script does. An old filter pasted from an earlier version o
 |---|---|
 | Applied | /apply, after you submit |
 | Interview? | an email asking to schedule a call or interview |
-| Interviewing | you, from the dropdown, once interviews are under way (not detected from email yet). Another interview email leaves it alone; a rejection still changes it to Rejected |
+| Interviewing | you, typed in the Status cell (or picked, if you've added a dropdown there; **setup** doesn't make one), once interviews are under way (not detected from email yet). Another interview email leaves it alone; a rejection still changes it to Rejected |
 | Rejected | an "unfortunately / not moving forward" email |
 | Needs review | a Jobs email it couldn't classify |
 | Posting removed | the daily posting check, when two checks on different days find the job's link gone (only Applied rows are checked), or when you set the Posting Link to NA on an Applied row |
@@ -168,12 +168,13 @@ error, a bot check, a blocked request) leaves the row alone and tries again the 
   when it carries the job's own data (a missing job answers 404); a Paycom page when its title names the job.
   Hirebridge apply links are checked through the job-details page, which is live when its job-title field is filled and
   removed when it's empty. A careers page with a Paycor job built in (`?gnk=job&gni=`) is checked on Paycor's own job
-  page. Other sites like this show **can't tell**: check those links yourself now and then.
+  page. A Phenom careers page counts as live when it carries the job's own ID and as unknown otherwise
+  (a removed job answers 410). Other sites like this show **can't tell**: check those links yourself now and then.
 - LinkedIn links are never checked (its terms forbid it). Sites that show a normal-looking page after a job closes
   aren't caught either: set those links to NA yourself.
 
 Statuses only move forward. The one exception: Claude's review may correct a status that the same email set (an
-acknowledgement the script read as Interview?). Anything you type by hand (Offer, Withdrawn, Interviewing) is never overwritten.
+acknowledgement the script read as Interview?). A status only you use (Offer, Withdrawn) is never overwritten; Interviewing changes only to Rejected, on a rejection email.
 The sync runs hourly, Monday to Friday. A run stops starting new work after 4.5 minutes (Apps Script ends runs at 6)
 and the next run carries on from the last email it handled.
 To re-scan from scratch, delete the `LAST_SYNC` and `SYNC_DONE` script properties (Project Settings → Script properties) and run `syncEmails`.
@@ -355,6 +356,12 @@ belong in it.
   statuses never go backward). Company names come from a hand-made pool and from [Faker](https://fakerjs.dev)
   ("Kerluke Inc", "Bauch, Lehner and Mueller", "Reilly - Kuvalis"). A failure prints the smallest failing example and a
   seed: rerun it with `FC_SEED=<seed> npm test`. `FC_RUNS=2000 npm test` tries more cases.
+- `test/sitechecks.test.js`: the posting check on job sites whose pages are built by JavaScript (Workable, BambooHR, iCIMS,
+  UltiPro and others). Fetching is stubbed.
+- `test/sync.test.js`: one sync at a time, every page of a Gmail search read, and a run that's out of time picked up by the next.
+- `test/skipped.test.js`: job emails that changed nothing still get an Activity line.
+- `test/interviewing.test.js`: an interview email leaves Interviewing alone; a rejection changes it to Rejected.
+- `test/helpers.test.js`: small shared helpers in `Main.gs`.
 - `test/shortname.test.js`: an email using a shorter company name ("Harbor HR" for "Harbor Builders Inc.") updates
   the existing row when the role matches too, instead of adding a duplicate.
 - Known limit: company names under 3 letters ("HP") are never matched, on purpose.
@@ -368,7 +375,7 @@ case, `-- --json` to save results). Each email ends up:
 - **flagged**: something's missing or wrong, but the email was saved to Review Text, so Claude's review fixes it.
 - **wrong**: something's wrong and nothing flagged it. This is the number that matters: keep it at 0.
 
-The eval doesn't fail the build. It's for decisions: whether a parsing change helped, and whether more of the
+In CI the eval fails the build only when an email is wrong; flagged ones don't. Otherwise it's for decisions: whether a parsing change helped, and whether more of the
 parsing should move to an LLM. To compare another parser on the same emails, add a file in `eval/parsers/` with
 the same `parse(email)` shape as `regex.js` and run `npm run eval -- --parser=eval/parsers/<file>.js`.
 When a real email is parsed wrong, add a made-up version of it to `eval/emails.json` too.
@@ -414,8 +421,7 @@ checked, case is ignored, and only whole words match.
 - A false alarm (a company name that's also an ordinary word): add `!word` to `private-terms.txt`.
 - A real term you've decided is fine in one commit (read the flagged lines first): `PRIVATE_OK="Term" git commit ...`
   lets only that term through, once; everything else is still checked. There's no need for `--no-verify`.
-- `/apply` is the only thing that refreshes the list, so before committing, refresh it from the sheet if the script
-  has added rows since (see [CLAUDE.md](../CLAUDE.md)).
+- Nothing refreshes the list on its own: refresh it from the sheet before each commit (see [CLAUDE.md](../CLAUDE.md)).
 - PR text, comments and pushes are checked by a Claude Code hook: see the README's Privacy section.
 - It can't know a company that's in neither the tracker nor the list, so test cases still use made-up names.
 - It can't see a short job title, a recruiter's name or a distinctive sentence from a real email either. When you turn
@@ -425,7 +431,8 @@ checked, case is ignored, and only whole words match.
 - Claude never touches Gmail. Only this script does, inside your own Google account.
 - There is no web app, so nothing about the tracker is reachable from outside your account.
 - Google's permission screen says the script can read your mail; Apps Script can't ask for less. The code reads
-  mail with `label:Jobs`, and new inbox mail to find the companies in your sheet. The only change it makes is adding
+  mail with `label:Jobs`, new mail anywhere but Spam (archived and deleted included) that comes from a hiring system or
+  uses a job phrase, and new inbox mail to find the companies in your sheet. The only change it makes is adding
   the Jobs label; it never sends or deletes mail.
 - Don't give anyone edit access to the Sheet: editors can change the script.
 - To revoke: myaccount.google.com → Security → Third-party connections → remove the script.

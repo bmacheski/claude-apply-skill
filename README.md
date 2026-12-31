@@ -15,7 +15,7 @@ Sheet of every application up to date from your email.
   Sonnet and handles one application per session, to keep usage low.
 - **The tracker** is a Google Sheet with an Apps Script (`tracker/*.gs`). Hourly on weekdays it:
   - labels new inbox mail that names a company already in the sheet, reads job emails with the Jobs label, and moves
-    each application's status forward (Applied → Interviewing → Rejected), adding a row for an application it hasn't
+    each application's status forward (Applied → Interview? → Rejected), adding a row for an application it hasn't
     seen;
   - checks a few posting links and marks jobs that were taken down: through the job boards' own APIs where they have
     one (Greenhouse, Lever, Ashby, SmartRecruiters, Workday, Workable, BambooHR, and UltiPro's open-jobs list),
@@ -40,7 +40,8 @@ Sheet of every application up to date from your email.
   and to mail that names a company already in the sheet. No Gmail filter to keep up.
 - **Claude review:** emails the sync can't work out go to Claude with personal details removed; the script
   checks every answer before using it.
-- **Statuses** move Applied → Interviewing → Rejected, or Posting removed when the posting check finds the job gone twice, on different days.
+- **Statuses** move Applied → Interview? → Rejected, or Posting removed when the posting check finds the job gone twice, on
+  different days. You set Interviewing yourself once interviews are under way.
 
 Details: [tracker/SETUP.md](tracker/SETUP.md) and [tracker/DESIGN.md](tracker/DESIGN.md).
 
