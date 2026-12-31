@@ -1,7 +1,7 @@
 {
   "name": "job-tracker-tests",
   "private": true,
-  "description": "Tests for Code.gs (the Job Applications Sheet's Apps Script), run in Node.",
+  "description": "Tests for the Job Applications Sheet's Apps Script (the .gs files), run in Node.",
   "scripts": {
     "test": "node --test test/*.test.js",
     "eval": "node eval/run.js",
