@@ -81,12 +81,14 @@ function interviewRequest(text) {
 // (you stop applications that turn out not to be a good fit), notices that you've started one ("Thanks for
 // starting your application"; the submitted application sends its own email), and account emails (sign-in links, email
 // verification, verification codes, password setup and resets). A rejection or interview email always counts, whatever else it says; an
-// account email that also confirms the application ("thanks for applying… verify your email") counts too.
+// account email that also confirms the application ("thanks for applying… verify your email") counts too. "Thank you
+// for your interest" alone doesn't confirm one there: portals say it when they create your account, before you submit.
 var INCOMPLETE = /(application|it)\b[^.]{0,80}\b(is|remains) (still |currently )?((listed|marked|showing|shown) )?(as )?incomplete|incomplete application|(finish|complete|resume|continue) your (job )?application|(haven't|have not|did not|didn't) (yet )?(finish|complete|submit)(ed)? your application|(you('ve| have)|you) (just )?started (your|an|a) (job )?application|for starting (your|an|a|the) (job )?application|(your|candidate) (candidate )?profile (is|remains) (still |currently )?incomplete|complete (the|your) (submittal|submission) process/i;
 var ACCOUNT_ONLY = /sign-?in link|log ?in link|verify your (email|account)|(verification|security|one-time|login|sign-?in|access) (pass)?code|passcode|activate your account|reset your password|confirm your email|(create|set ?up|set) (a |your )?(new )?password|password set-?up/i;
+var INTEREST = /thank(s| you) for your interest/gi;
 function ignored(text) {
   if (rejected(text) || interviewRequest(text)) return false;
-  return INCOMPLETE.test(text) || (ACCOUNT_ONLY.test(text) && !APPLIED.test(text));
+  return INCOMPLETE.test(text) || (ACCOUNT_ONLY.test(text) && !APPLIED.test(text.replace(INTEREST, ' ')));
 }
 // Mail that is never about a job application: volunteer work, which the tracker doesn't follow.
 // Both lists are script properties (comma-separated), never this file, so the organizations stay out of the repo:
