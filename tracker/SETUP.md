@@ -128,7 +128,7 @@ When that email is an update (a rejection, an interview) rather than a confirmat
 Reminders about an application you didn't finish ("your application is incomplete"), notices that you've only
 started one ("Thanks for starting your application") and account emails (sign-in
 links, email verification and verification codes, password setup and resets) are ignored: no row, no review. A rejection or interview email always
-counts, and so does a confirmation that also asks you to verify your email.
+counts, and so does a confirmation that also asks you to verify your email ("thank you for your interest" alone isn't one).
 Volunteer mail is always ignored, even a rejection. Two optional script properties, comma-separated, say what counts:
 `IGNORED_DOMAINS` (sender domains, subdomains included, e.g. a volunteer job site) and `IGNORED_ORGS` (organizations
 you volunteer for, matched by name in the sender or the email, spaced or not: `HarborSTEM` also matches "Harbor STEM").
@@ -299,7 +299,8 @@ empty), and puts back a status the email clearly contradicts: up to 10 a run, on
 that email set, only Status, Last Change and an empty Posting Link (NA on a rejection), with a `Claude` line on the
 Activity tab and ` – corrected by audit` on the flagged line. It also removes a row the sync added for an email that
 plainly isn't about an application (a sign-in code, a reminder to finish a profile, a job alert): up to 5 a run, only
-while the row is still the untouched `Needs review` row the sync made, with a `Claude` line on the Activity tab that
+while the row is still the untouched `Needs review` or `Applied` row the sync made (for `Applied`, only when the saved
+email text says nothing about an application being received), with a `Claude` line on the Activity tab that
 keeps the row's values. Anything unclear stays flagged for you. It reads the tab from the top, 300 lines at a time,
 only as far as the lines it hasn't checked yet, and clears the Email text of each line it marks `✓`, so a run's
 cost doesn't grow with the tab (up to 2,000 lines). For a bug in

@@ -317,6 +317,8 @@ test('reminders about an unfinished application and account emails are ignored: 
     ["Here's your verification code from Harborline Payroll", 'Your verification code is 482913. It expires in 10 minutes. If you did not request it, ignore this email.'],
     // Paycom sends this as soon as you start an application, before you submit anything.
     ['Quillfield Password setup', 'Hi Sam Rivera! Thank you for expressing interest in the Data Analyst position at our company. Please click here to create a password for your account. You can use this to check the status of your application(s).'],
+    // A payroll company's portal: "thank you for your interest" in an account email is not a confirmation.
+    ['A New Account has been Created', 'Hi Sam, Thank you for your interest in Harborline Group. Your username is sam.rivera@example.com. Please click here to create a password for your account. You can use this to check the status of your application(s) or apply for other opportunities. This link will expire in 24 hours.'],
     // iCIMS (12/9): sent when you start an application, before you submit; it was saved for review before.
     ["You've started your job application!", 'Dear Sam,\nThanks for starting your application for job:\nProduct Engineer, Strategic Operations\nIf you lose track of the job application process please follow this link to return to the job application:\nhttps://careers-example.icims.com/jobs/1234/login'],
     ['Your application', "You've started an application for the Systems Integrator role. Come back any time to finish it."],
@@ -338,6 +340,8 @@ test('a rejection, an interview, or a confirmation that also mentions verifying 
   assert.equal(status('We would like to schedule a phone screen. Please verify your email first.'), 'Interview?');
   assert.equal(status('Thank you for applying! Please verify your email to track your application.'), 'Applied');
   assert.equal(status('Thank you for applying! Your verification code is 482913.'), 'Applied');
+  assert.equal(status('Thank you for your interest in Acme. We have received your application. Create a password to track it.'), 'Applied');
+  assert.equal(status('Thank you for your interest in Acme. Unfortunately, we will not be moving forward. Reset your password any time.'), 'Rejected');
 });
 
 test('a department sender with no company anywhere: the address goes in, saved for review', () => {

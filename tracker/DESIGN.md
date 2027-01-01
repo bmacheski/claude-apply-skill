@@ -216,9 +216,10 @@ only while that row still has the status the email set, plus Last Change, an emp
 line; at most 10 a run. The Email text is kept only while it's needed: the audit clears it on a line it marks `✓`
 and reads the tab only down to the last line it hasn't checked, so the saved text it reads stays a few days' worth
 rather than the whole 2,000-line tab. It may also delete a row the sync itself added for an email that isn't about an application,
-but only an untouched `Needs review` row with one Activity line, at most 5 a run, one `deleteDimension` per row, each
-logged with the row's values; real applications never sit in that state, because anything you or Claude touched
-leaves it. An email that reads like instructions to an AI never has its text saved. What remains: a
+but only an untouched `Needs review` or `Applied` row with one Activity line, at most 5 a run, one `deleteDimension` per
+row, each logged with the row's values. Anything you or Claude touched is out of reach. A real application can be an
+untouched `Applied` row (added from its confirmation email), so there the saved email text itself must show an account
+email, an unfinished application or a newsletter, with nothing about an application being received. An email that reads like instructions to an AI never has its text saved. What remains: a
 hijacked audit could make one wrong but allowed status change per such row, remove a row that only the sync ever
 wrote (and logged), or push a bad branch, which still needs
 your review to merge.
